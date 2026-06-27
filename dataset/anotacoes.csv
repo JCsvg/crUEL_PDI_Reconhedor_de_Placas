@@ -1,0 +1,17 @@
+caminho_imagem,x,y,w,h,texto_placa
+dataset/imagens/placa_01A.jpeg,130,85,58,26,FUN0972
+dataset/imagens/placa_01M.jpeg,100,130,68,23,RIO2A19
+dataset/imagens/placa_02A.jpeg,127,61,72,26,FQF9941
+dataset/imagens/placa_02M.jpeg,246,268,168,58,BRA2E19
+dataset/imagens/placa_03A.jpeg,96,97,55,26,ECO4087
+dataset/imagens/placa_03M.jpeg,94,84,76,29,GGC8H75
+dataset/imagens/placa_04A.jpeg,106,94,81,29,LEQ4272
+dataset/imagens/placa_04M.jpeg,126,97,60,23,BRA3R52
+dataset/imagens/placa_05A.jpeg,142,100,78,27,BMW9047
+dataset/imagens/placa_05M.jpeg,111,49,112,39,NEG0I50
+dataset/imagens/placa_06A.jpeg,62,125,77,35,BSE4119
+dataset/imagens/placa_06M.jpeg,103,99,73,26,RIO2A18
+dataset/imagens/placa_07A.jpg,139,54,180,66,EUL0433
+dataset/imagens/placa_07M.jpeg,115,105,59,21,BEE4R22
+dataset/imagens/placa_08A.jpeg,82,150,65,26,FBB6668
+dataset/imagens/placa_08M.jpeg,120,64,72,38,CAI0C54
