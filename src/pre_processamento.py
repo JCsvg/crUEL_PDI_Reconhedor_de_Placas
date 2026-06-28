@@ -1,219 +1,240 @@
-"""
-Etapa B do pipeline: Pré-processamento de imagem.
-
-Objetivo geral deste módulo
-----------------------------
-Receber a imagem original (foto frontal do veículo) e devolver uma versão
-"melhorada" que facilite a etapa de detecção da placa (Etapa C). Aqui é
-onde entram os conceitos clássicos de filtragem e restauração de imagem
-vistos em aula: redução de ruído, aguçamento, equalização de histograma,
-normalização de intensidade e balanceamento de contraste.
-
-Importante: nenhuma técnica de IA/deep learning aqui. Tudo deve ser
-implementado com operações de PDI "manuais" (via OpenCV/NumPy), e cada
-escolha de técnica precisa poder ser justificada no relatório (ex.: "usei
-CLAHE porque as fotos têm variação de iluminação forte entre sol e sombra").
-
-Não é obrigatório usar todas as técnicas abaixo — escolha as que fizerem
-sentido para o seu dataset e justifique no relatório (docs/).
-"""
-
-# Sugestão de imports (a confirmar quando for implementar):
 import cv2
 import numpy as np
 import os
-import enum
+from config import PRE_PROCESSAMENTO_TEST_PATH, Filtro
 
-class Filtro(enum.Enum):
-    GAUSSIANO_3x3 = "g3"
-    GAUSSIANO_5x5 = "g5"
-    MEDIANA_3x3 = "m3"
-    MEDIANA_5x5 = "m5"
+
 
 def carregar_imagem(caminho_imagem: str):
-    """
-    Carrega uma imagem do disco a partir do caminho informado.
+  """
+  Carrega uma imagem do disco.
 
-    Como deve funcionar:
-    - Ler o arquivo de imagem (ex.: cv2.imread) a partir de `caminho_imagem`.
-    - Validar que a imagem foi lida com sucesso (cv2.imread retorna None se
-      o caminho estiver errado ou o arquivo não existir) — lançar um erro
-      claro nesse caso, em vez de deixar o pipeline quebrar mais na frente.
-    - Retornar a imagem no formato padrão do OpenCV (BGR, array NumPy).
+  Args:
+      caminho_imagem (str): caminho do arquivo de imagem.
 
-    Parâmetros:
-        caminho_imagem: caminho relativo ou absoluto até o arquivo de imagem
-                         (ex.: "dataset/imagens/placa_01A.jpeg").
+  Returns:
+      np.ndarray: imagem em BGR (H x W x 3).
 
-    Retorno:
-        imagem_original: array NumPy (H x W x 3) no espaço de cor BGR.
-    """
-    img = cv2.imread(caminho_imagem)
-    if img is None:
-        raise FileNotFoundError(f"Não foi possível carregar a imagem: {caminho_imagem}")
-    return img
+  Raises:
+      FileNotFoundError: arquivo inexistente ou ilegível.
+  """
+  img = cv2.imread(caminho_imagem)
+  if img is None:
+      raise FileNotFoundError(f"Não foi possível carregar a imagem: {caminho_imagem}")
+  return img
 
 
+def reduzir_ruido(imagem_original, filtro: Filtro = Filtro.GAUSSIANO_3x3):
+  """
+  Aplica filtro de suavização para redução de ruído.
 
-def reduzir_ruido(imagem_original: str, filtro: Filtro = Filtro.GAUSSIANO_3x3):
-    """
-    Aplica um filtro de suavização para reduzir ruído de captura/compressão
-    sem borrar demais os contornos da placa (que serão importantes na
-    Etapa C).
+  Args:
+      imagem_original (np.ndarray): imagem BGR (H x W x 3).
+      filtro (Filtro): kernel a aplicar. Default: GAUSSIANO_3x3.
 
-    Como deve funcionar:
-    - Avaliar entre filtro Gaussiano (cv2.GaussianBlur) e filtro de mediana
-      (cv2.medianBlur) — mediana costuma preservar bordas melhor, mas
-      Gaussiano é mais "suave". A escolha deve ser justificada no relatório
-      com base em testes visuais no seu dataset.
-    - O tamanho do kernel deve ser pequeno (ex.: 3x3 ou 5x5) para não
-      destruir detalhes finos dos caracteres da placa, que serão
-      recortados e lidos mais adiante.
+  Returns:
+      np.ndarray: imagem filtrada, mesmo formato da entrada.
 
-    Parâmetros:
-        imagem_original: array NumPy (H x W x 3), saída de carregar_imagem.
+  Raises:
+      ValueError: filtro inválido ou falha na operação do OpenCV.
+  """
 
-    Retorno:
-        imagem_sem_ruido: array NumPy do mesmo formato, com ruído reduzido.
-    """
+  match filtro:
+      case Filtro.GAUSSIANO_3x3:
+        img_gauss_3x3 = cv2.GaussianBlur(imagem_original, (3, 3), 0)
+        if img_gauss_3x3 is None:
+          raise ValueError("Erro ao aplicar filtro Gaussiano 3x3.")
+        return img_gauss_3x3
 
-    match filtro:
-        case Filtro.GAUSSIANO_3x3:
-          img_gauss_3x3 = cv2.GaussianBlur(imagem_original, (3, 3), 0)
-          if img_gauss_3x3 is None:
-            raise ValueError("Erro ao aplicar filtro Gaussiano 3x3.")
-          return img_gauss_3x3
+      case Filtro.GAUSSIANO_5x5:
+        img_gauss_5x5 = cv2.GaussianBlur(imagem_original, (5, 5), 0)
+        if img_gauss_5x5 is None:
+          raise ValueError("Erro ao aplicar filtro Gaussiano 5x5.")
+        return img_gauss_5x5
+      
+      case Filtro.MEDIANA_3x3:
+        img_mediana_3x3 = cv2.medianBlur(imagem_original, 3)
+        if img_mediana_3x3 is None:
+          raise ValueError("Erro ao aplicar filtro de mediana 3x3.")
+        return img_mediana_3x3
 
-        case Filtro.GAUSSIANO_5x5:
-          img_gauss_5x5 = cv2.GaussianBlur(imagem_original, (5, 5), 0)
-          if img_gauss_5x5 is None:
-            raise ValueError("Erro ao aplicar filtro Gaussiano 5x5.")
-          return img_gauss_5x5
-        
-        case Filtro.MEDIANA_3x3:
-          img_mediana_3x3 = cv2.medianBlur(imagem_original, 3)
-          if img_mediana_3x3 is None:
-            raise ValueError("Erro ao aplicar filtro de mediana 3x3.")
-          return img_mediana_3x3
-
-        case Filtro.MEDIANA_5x5:
-          img_mediana_5x5 = cv2.medianBlur(imagem_original, 5)
-          if img_mediana_5x5 is None:
-            raise ValueError("Erro ao aplicar filtro de mediana 5x5.")
-          return img_mediana_5x5
-        
-        case _:
-            raise ValueError(f"Filtro desconhecido: {filtro}")
+      case Filtro.MEDIANA_5x5:
+        img_mediana_5x5 = cv2.medianBlur(imagem_original, 5)
+        if img_mediana_5x5 is None:
+          raise ValueError("Erro ao aplicar filtro de mediana 5x5.")
+        return img_mediana_5x5
+      
+      case _:
+          raise ValueError(f"Filtro desconhecido: {filtro}")
 
 
 def equalizar_histograma(imagem_sem_ruido):
-    """
-    Melhora o contraste da imagem realçando regiões muito claras/escuras,
-    o que ajuda bastante quando a iluminação da foto é desigual (sol forte
-    de um lado, sombra de outro, etc.).
+  """
+  Equaliza contraste via CLAHE, aplicado somente no canal de luminância
+  (Y do espaço YCrCb), preservando os canais de cor (Cr, Cb).
 
-    Como deve funcionar:
-    - Converter a imagem para um espaço de cor onde dá pra equalizar só o
-      canal de luminância (ex.: converter BGR -> YCrCb ou BGR -> LAB) e
-      aplicar equalização (cv2.equalizeHist) ou CLAHE (cv2.createCLAHE)
-      apenas no canal de luminância (Y ou L).
-    - CLAHE é geralmente preferível a equalizeHist comum porque evita
-      saturar regiões já bem iluminadas (equalização "local" em blocos).
-    - Depois de equalizar o canal de luminância, converter de volta para
-      BGR antes de retornar.
+  Args:
+      imagem_sem_ruido (np.ndarray): imagem BGR (H x W x 3).
 
-    Parâmetros:
-        imagem_sem_ruido: array NumPy (H x W x 3), saída de reduzir_ruido.
+  Returns:
+      np.ndarray: imagem BGR (H x W x 3) com contraste equalizado.
 
-    Retorno:
-        imagem_equalizada: array NumPy (H x W x 3), com contraste melhorado.
-    """
-    raise NotImplementedError
+  Raises:
+      ValueError: falha na conversão de espaço de cor.
+  """
+
+  # Conversão de BGR -> YcrCb
+  img_convertida = cv2.cvtColor(imagem_sem_ruido, cv2.COLOR_BGR2YCrCb)
+
+  if img_convertida is None:
+      raise ValueError("Erro ao converter imagem para YCrCb.")
+  
+  # Separação dos canais Y, Cr e Cb
+  y, cr, cb = cv2.split(img_convertida)
+  
+  # Aplicação do CLAHE no canal Y
+  clahe = cv2.createCLAHE(clipLimit=2.0, tileGridSize=(8, 8))
+  canal_equalizado = clahe.apply(y)
+
+  # Recombinação dos canais
+  img_equalizada = cv2.merge((canal_equalizado, cr, cb))
+  
+  img_final = cv2.cvtColor(img_equalizada, cv2.COLOR_YCrCb2BGR)
+  return img_final
 
 
-def aplicar_nitidez(imagem_equalizada):
-    """
-    Aplica aguçamento (sharpening) para realçar bordas e detalhes finos,
-    útil principalmente para destacar os contornos dos caracteres da placa
-    antes da etapa de detecção/segmentação.
+def aplicar_nitidez(imagem_equalizada, filtro: Filtro = Filtro.GAUSSIANO_3x3):
+  """
+  Aplica aguçamento via unsharp masking (blur, subtração, soma
+  amplificada).
 
-    Como deve funcionar:
-    - Uma técnica clássica é o "unsharp masking": borrar a imagem
-      (Gaussian blur), calcular a diferença entre a imagem original e a
-      borrada, e somar essa diferença de volta à imagem original
-      (amplificada por um fator de intensidade).
-    - Alternativa: aplicar um kernel de convolução de aguçamento (ex.:
-      cv2.filter2D com um kernel laplaciano de realce).
-    - Cuidado para não exagerar — aguçamento demais amplifica ruído
-      residual e pode prejudicar a etapa de detecção de bordas depois.
+  Args:
+      imagem_equalizada (np.ndarray): imagem BGR (H x W x 3).
+      filtro (Filtro): kernel de blur usado na máscara. Default: GAUSSIANO_3x3.
 
-    Parâmetros:
-        imagem_equalizada: array NumPy (H x W x 3), saída de
-                            equalizar_histograma.
+  Returns:
+      np.ndarray: imagem BGR (H x W x 3) com bordas realçadas.
 
-    Retorno:
-        imagem_com_nitidez: array NumPy (H x W x 3), com bordas realçadas.
-    """
-    raise NotImplementedError
+  Raises:
+      ValueError: filtro inválido ou falha na operação do OpenCV.
+  """
+  # Aplicação do filtro de nitidez (sharpening)
+  match filtro:
+    case Filtro.GAUSSIANO_3x3:
+      img_filtrada = cv2.GaussianBlur(imagem_equalizada, (3, 3), 0)
+      if img_filtrada is None:
+        raise ValueError("Erro ao aplicar filtro Gaussiano 3x3 para nitidez.")
+
+    case Filtro.GAUSSIANO_5x5:
+      img_filtrada = cv2.GaussianBlur(imagem_equalizada, (5, 5), 0)
+      if img_filtrada is None:
+        raise ValueError("Erro ao aplicar filtro Gaussiano 5x5 para nitidez.")
+    
+    case Filtro.GAUSSIANO_7x7:
+      img_filtrada = cv2.GaussianBlur(imagem_equalizada, (7, 7), 0)
+      if img_filtrada is None:
+        raise ValueError("Erro ao aplicar filtro Gaussiano 7x7 para nitidez.")
+    
+    case Filtro.GAUSSIANO_9x9:
+      img_filtrada = cv2.GaussianBlur(imagem_equalizada, (9, 9), 0)
+      if img_filtrada is None:
+        raise ValueError("Erro ao aplicar filtro Gaussiano 9x9 para nitidez.")
+    
+    case _:
+      raise ValueError(f"Filtro desconhecido para nitidez: {filtro}")
+
+  # Calculando a máscara de nitidez
+  mascara_nitidez = cv2.subtract(imagem_equalizada, img_filtrada)
+
+  # Ajustando a intensidade da nitidez
+  aplha = 1.0     # Fator de intensidade da nitidez
+  beta = 0.5    # Valor adicionado (bias)
+
+  # resultado[pixel] = src1[pixel] * alpha + src2[pixel] * beta + gamma
+  imagem_com_nitidez = cv2.addWeighted(imagem_equalizada, aplha, mascara_nitidez, beta, 0)
+  return imagem_com_nitidez
 
 
 def normalizar_intensidade(imagem_com_nitidez):
     """
-    Normaliza a faixa de intensidade dos pixels para um intervalo padrão
-    (ex.: 0-255), garantindo que todas as imagens do dataset cheguem na
-    etapa de detecção com contraste/brilho numa escala comparável.
+    Normaliza a intensidade para a faixa 0-255 (min-max scaling).
 
-    Como deve funcionar:
-    - Usar cv2.normalize (ou equivalente manual) para espalhar os valores
-      de intensidade entre o mínimo e máximo possíveis (min-max scaling).
-    - Isso é especialmente importante se o dataset tiver fotos tiradas em
-      condições de iluminação muito diferentes entre si.
+    Args:
+        imagem_com_nitidez (np.ndarray): imagem BGR (H x W x 3).
 
-    Parâmetros:
-        imagem_com_nitidez: array NumPy (H x W x 3), saída de aplicar_nitidez.
+    Returns:
+        np.ndarray: imagem BGR (H x W x 3) com intensidade normalizada.
 
-    Retorno:
-        imagem_pre_processada: array NumPy (H x W x 3) — resultado final
-                                desta etapa, pronto para seguir para a
-                                Etapa C (detecção da placa).
+    Raises:
+        ValueError: falha na operação do OpenCV.
     """
-    raise NotImplementedError
+    alpha = 0
+    beta = 255
+    img_processada = cv2.normalize(imagem_com_nitidez, None, alpha, beta, cv2.NORM_MINMAX, cv2.CV_8U)
+    if img_processada is None:
+     raise ValueError("Erro ao normalizar a imagem.")
+    return img_processada
+    
+
 
 
 def pre_processar(caminho_imagem: str):
-    """
-    Função "orquestradora" desta etapa: aplica, em sequência, todas as
-    operações de pré-processamento sobre uma imagem do dataset.
+  """
+  Orquestra a Etapa B: carrega a imagem e aplica, em sequência, redução
+  de ruído, equalização de histograma, aguçamento e normalização de
+  intensidade. Salva também as variações de parâmetros testadas em
+  src/test/output/<etapa>/.
 
-    Como deve funcionar:
-    - Chamar, em ordem: carregar_imagem -> reduzir_ruido ->
-      equalizar_histograma -> aplicar_nitidez -> normalizar_intensidade.
-    - Retornar tanto a imagem original (sem alterações) quanto a imagem
-      pré-processada final, pois `main.py` precisa exibir as duas
-      para a placa de exemplo escolhida (Etapa H do enunciado).
+  Args:
+      caminho_imagem (str): caminho do arquivo de imagem a processar.
 
-    Parâmetros:
-        caminho_imagem: caminho do arquivo de imagem a processar.
+  Returns:
+      tuple[np.ndarray, np.ndarray]: (imagem original, imagem
+      pré-processada final).
+  """
+  nome = os.path.basename(caminho_imagem)
+  nome_sem_ext = os.path.splitext(nome)[0]
+  print(f"Pré-processando imagem: {nome}")
+  img_carregada = carregar_imagem(caminho_imagem)
 
-    Retorno:
-        imagem_original: array NumPy, imagem como carregada do disco.
-        imagem_pre_processada: array NumPy, resultado de todo o pipeline
-                                de pré-processamento desta etapa.
-    """
-    nome = os.path.basename(caminho_imagem)
-    nome_sem_ext = os.path.splitext(nome)[0]
-    print(f"Pré-processando imagem: {nome}")
-    img_carregada = carregar_imagem(caminho_imagem)
+  # Aplicação de 4 filtros de redução para teste visual
+  # (será usado somente 1 (GAUSSIANO_3x3))
+  img_filtro_g3 = reduzir_ruido(img_carregada, filtro=Filtro.GAUSSIANO_3x3)
+  img_filtro_g5 = reduzir_ruido(img_carregada, filtro=Filtro.GAUSSIANO_5x5)
+  img_filtro_m3 = reduzir_ruido(img_carregada, filtro=Filtro.MEDIANA_3x3)
+  img_filtro_m5 = reduzir_ruido(img_carregada, filtro=Filtro.MEDIANA_5x5)
 
-    # Aplica 4 filtros de redução para teste visual, será usado somente 1 (GAUSSIANO_3x3)
-    img_filtro_g3 = reduzir_ruido(img_carregada, filtro=Filtro.GAUSSIANO_3x3)
-    img_filtro_g5 = reduzir_ruido(img_carregada, filtro=Filtro.GAUSSIANO_5x5)
-    img_filtro_m3 = reduzir_ruido(img_carregada, filtro=Filtro.MEDIANA_3x3)
-    img_filtro_m5 = reduzir_ruido(img_carregada, filtro=Filtro.MEDIANA_5x5)
+  # Salva as imagens em uma pasta para comparar depois
+  # para eu decidir qual filtro irei utilizar (GAUSSIANO_3x3 venceu)
+  cv2.imwrite(f"{PRE_PROCESSAMENTO_TEST_PATH}/reduzir_ruido/{nome_sem_ext}_g3.jpg", img_filtro_g3)
+  cv2.imwrite(f"{PRE_PROCESSAMENTO_TEST_PATH}/reduzir_ruido/{nome_sem_ext}_g5.jpg", img_filtro_g5)
+  cv2.imwrite(f"{PRE_PROCESSAMENTO_TEST_PATH}/reduzir_ruido/{nome_sem_ext}_m3.jpg", img_filtro_m3)
+  cv2.imwrite(f"{PRE_PROCESSAMENTO_TEST_PATH}/reduzir_ruido/{nome_sem_ext}_m5.jpg", img_filtro_m5)
 
-    cv2.imwrite(f"test/output/reduzir_ruido/{nome_sem_ext}_g3.jpg", img_filtro_g3)
-    cv2.imwrite(f"test/output/reduzir_ruido/{nome_sem_ext}_g5.jpg", img_filtro_g5)
-    cv2.imwrite(f"test/output/reduzir_ruido/{nome_sem_ext}_m3.jpg", img_filtro_m3)
-    cv2.imwrite(f"test/output/reduzir_ruido/{nome_sem_ext}_m5.jpg", img_filtro_m5)
 
+  # Aplicação do filtro de equalização de histograma
+  print(f"Aplicando equalização de histograma na imagem: {nome}")
+  img_equalizada = equalizar_histograma(img_filtro_g3)
+  cv2.imwrite(f"src/test/output/equalizar_histograma/{nome_sem_ext}_equalizada.jpg", img_equalizada)
+
+  # Aplicando Nitidez
+  print(f"Aplicando nitidez na imagem: {nome}")
+  img_nitidez_3x3 = aplicar_nitidez(img_equalizada)
+  img_nitidez_5x5 = aplicar_nitidez(img_equalizada,Filtro.GAUSSIANO_5x5)
+  img_nitidez_7x7 = aplicar_nitidez(img_equalizada,Filtro.GAUSSIANO_7x7)
+  img_nitidez_9x9 = aplicar_nitidez(img_equalizada, Filtro.GAUSSIANO_9x9)
+
+  # Salva as imagens em uma pasta para comparar depois
+  # para eu decidir qual filtro irei utilizar (GAUSSIANO_3x3 venceu)
+  cv2.imwrite(f"{PRE_PROCESSAMENTO_TEST_PATH}/aplicar_nitidez/{nome_sem_ext}_g3.jpg", img_nitidez_3x3)
+  cv2.imwrite(f"{PRE_PROCESSAMENTO_TEST_PATH}/aplicar_nitidez/{nome_sem_ext}_g5.jpg", img_nitidez_5x5)
+  cv2.imwrite(f"{PRE_PROCESSAMENTO_TEST_PATH}/aplicar_nitidez/{nome_sem_ext}_g7.jpg", img_nitidez_7x7)
+  cv2.imwrite(f"{PRE_PROCESSAMENTO_TEST_PATH}/aplicar_nitidez/{nome_sem_ext}_g9.jpg", img_nitidez_9x9)
+
+  # Normalizando
+  print(f"Normalizando a intensidade da imagem: {nome}")
+  img_processada = normalizar_intensidade(img_nitidez_3x3)
+  cv2.imwrite(f"{PRE_PROCESSAMENTO_TEST_PATH}/normalizar_intensidade/{nome_sem_ext}.jpg", img_processada)
+
+  return img_carregada, img_processada
 

@@ -1,61 +1,21 @@
-"""
-Etapa C do pipeline: Detecção da placa (ROI).
-
-Objetivo geral deste módulo
-----------------------------
-Receber a imagem pré-processada (saída de pre_processamento.py) e localizar
-a região onde está a placa do veículo, devolvendo o recorte (ROI - Region
-of Interest) dessa região, junto com as coordenadas da caixa detectada.
-
-Restrição importante do enunciado: a detecção TEM que ser feita com
-técnicas clássicas de PDI — limiarização, detecção de bordas, operações
-morfológicas e/ou análise de contornos. Não pode usar nenhum modelo de
-detecção pronto (ex.: Haar Cascade pré-treinado de terceiros, YOLO, etc.)
-nem deep learning.
-
-Estratégia geral sugerida (a ajustar conforme os testes no seu dataset):
-1. Detectar bordas na imagem pré-processada (realça contornos de objetos,
-   incluindo a moldura da placa).
-2. Aplicar operações morfológicas para "fechar" as bordas e transformar
-   contornos fragmentados em blobs sólidos e conectados.
-3. Encontrar todos os contornos da imagem resultante.
-4. Filtrar os contornos candidatos por critérios geométricos típicos de
-   uma placa (proporção largura/altura, área mínima/máxima, retangularidade).
-5. Escolher o melhor candidato (ex.: o que mais se aproxima da proporção
-   esperada, ou o de maior densidade de bordas internas — já que uma placa
-   tem muito "textura" por causa dos caracteres).
-6. Recortar a região correspondente na imagem original para gerar a ROI.
-"""
-
-# Sugestão de imports (a confirmar quando for implementar):
-# import cv2
-# import numpy as np
-
+import cv2
+import numpy as np
+import os
+from config import DETECCAO_TEST_PATH
 
 def detectar_bordas(imagem_pre_processada):
-    """
-    Aplica detecção de bordas sobre a imagem pré-processada, destacando
-    contornos de objetos (incluindo a moldura/retângulo da placa).
+  
+  img_PeB = cv2.cvtColor(imagem_pre_processada, cv2.COLOR_BGR2GRAY)
+  if img_PeB is None:
+    raise TypeError(f"Não foi possivel colorir com cinza")
 
-    Como deve funcionar:
-    - Converter a imagem para escala de cinza, se ainda não estiver
-      (cv2.cvtColor com COLOR_BGR2GRAY).
-    - Aplicar um detector de bordas, como Canny (cv2.Canny) ou Sobel.
-      Canny é geralmente mais indicado por já incluir supressão de não-
-      máximos e limiarização por histerese.
-    - Os limiares (thresholds) do Canny devem ser calibrados nos testes
-      com o dataset — vale a pena calcular automaticamente (ex.: a partir
-      da mediana de intensidade da imagem) em vez de fixar valores
-      arbitrários, e justificar essa escolha no relatório.
-
-    Parâmetros:
-        imagem_pre_processada: array NumPy (H x W x 3), saída da Etapa B.
-
-    Retorno:
-        imagem_bordas: array NumPy (H x W), binária (0/255), com as bordas
-                        detectadas.
-    """
-    raise NotImplementedError
+  lim_inferior = 150
+  lim_superior = 300
+  serPreciso = True
+  img_canny = cv2.Canny(img_PeB, lim_inferior, lim_superior, L2gradient=serPreciso)
+  if img_canny is None:
+    raise TypeError(f"Não foi possivel calibrar com Canny na imgagem: {imagem_pre_processada}")
+  return img_canny
 
 
 def aplicar_morfologia(imagem_bordas):
@@ -163,23 +123,13 @@ def recortar_roi(imagem_pre_processada, caixa_detectada):
     raise NotImplementedError
 
 
-def detectar_placa(imagem_pre_processada):
-    """
-    Função "orquestradora" desta etapa: executa toda a sequência de
-    detecção sobre uma imagem pré-processada e devolve a ROI da placa.
+def detectar_placa(imagem_pre_processada, caminho_imagem):
 
-    Como deve funcionar:
-    - Chamar, em ordem: detectar_bordas -> aplicar_morfologia ->
-      encontrar_contornos_candidatos -> selecionar_melhor_candidato ->
-      recortar_roi.
+  nome = os.path.basename(caminho_imagem)
+  nome_sem_ext = os.path.splitext(nome)[0]
 
-    Parâmetros:
-        imagem_pre_processada: array NumPy (H x W x 3), saída da Etapa B.
+  # Defetcção de Bordas
+  print(f"Detectando bornas na imgaem {nome_sem_ext}")
+  img_com_bordas = detectar_bordas(imagem_pre_processada)
+  cv2.imwrite(f"{DETECCAO_TEST_PATH}/detectar_bordas/{nome_sem_ext}.jpg", img_com_bordas)
 
-    Retorno:
-        roi_placa: array NumPy, recorte da região da placa (ou None se a
-                    detecção falhar).
-        caixa_detectada: tupla (x, y, w, h) usada no cálculo do IoU na
-                          Etapa G (ou None se a detecção falhar).
-    """
-    raise NotImplementedError

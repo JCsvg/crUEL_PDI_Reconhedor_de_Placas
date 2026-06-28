@@ -1,3 +1,19 @@
+# Anotações
 .context
 .obsidian
 .others
+
+# Ambiente virtual
+.venv/
+venv/
+env/
+
+.vscode/*
+!.vscode/settings.json
+!.vscode/extensions.json
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.env        

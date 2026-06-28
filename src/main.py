@@ -184,10 +184,14 @@ def main():
 
 
 from pre_processamento import pre_processar
+from deteccao import detectar_placa
 from config import IMAGE_PATH
 import os
 
 if __name__ == "__main__":
    for img in os.listdir(IMAGE_PATH):
-       caminho_imagem = os.path.join(IMAGE_PATH, img)
-       pre_processar(caminho_imagem)
+      caminho_imagem = os.path.join(IMAGE_PATH, img)
+      img_original, img_pre_processada = pre_processar(caminho_imagem)
+      detectar_placa(img_pre_processada, caminho_imagem)
+
+

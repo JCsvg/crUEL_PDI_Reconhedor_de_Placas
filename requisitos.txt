@@ -1,5 +1,0 @@
-# Dependências esperadas do projeto (ajustar versões durante a implementação)
-opencv-python
-numpy
-pytesseract
-matplotlib
