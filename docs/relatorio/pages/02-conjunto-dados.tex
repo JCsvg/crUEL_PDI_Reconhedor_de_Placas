@@ -1,0 +1,27 @@
+\section{Etapa A: Conjunto de Dados}
+
+O conjunto reúne 44 imagens de veículos com placas brasileiras, sendo 22 do
+padrão Antigo (prefixo \texttt{A}) e 22 do padrão Mercosul (prefixo
+\texttt{N}). As fotos têm variação de iluminação, ângulo e distância.
+
+Cada arquivo segue a convenção \texttt{\{A|N\}0\{NN\}0\{PLACA\}.ext}, como no
+exemplo abaixo:
+
+\begin{center}
+\texttt{A0010FUN0972.jpeg}
+\end{center}
+
+que é a placa Antiga de número 01, com texto FUN0972. Essa convenção permite
+extrair o rótulo verdadeiro direto do nome do arquivo.
+
+As anotações ficam em \texttt{dataset/anotacoes.csv}, no formato pedido pelo
+enunciado, com uma coluna a mais (\texttt{texto\_placa}) que é necessária para
+medir a acurácia do OCR:
+
+\begin{center}
+\texttt{caminho\_imagem,x,y,w,h,texto\_placa}
+\end{center}
+
+onde \texttt{(x,y,w,h)} é a \textit{bounding box} da placa, anotada à mão. O
+conjunto anotado completo (imagens mais CSV) também é entregue em
+\texttt{output/conjunto\_dados/}.

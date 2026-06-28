@@ -2,7 +2,7 @@
 .context
 .obsidian
 .others
-
+benchmark
 # Ambiente virtual
 .venv/
 venv/
@@ -13,7 +13,11 @@ env/
 !.vscode/extensions.json
 
 # Python
-__pycache__/
+*__pycache__/
 *.pyc
 *.pyo
-.env        
+.env
+.pytest_cache
+
+# Benchmark dos projetos de referencia
+benchmark/

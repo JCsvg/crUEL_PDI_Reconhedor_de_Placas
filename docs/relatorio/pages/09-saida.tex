@@ -1,0 +1,18 @@
+\section{Etapa H: Saída do programa}
+
+O \texttt{main.py} roda o pipeline para todas as imagens, imprime uma tabela
+no terminal (com o texto reconhecido, o IoU e a acurácia de cada placa, mais
+as métricas agregadas) e gera a visualização pedida pelo enunciado. Para uma
+placa escolhida, mostra a sequência das etapas: imagem original, imagem
+pré-processada, ROI e caracteres segmentados.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{img/pipeline_etapas.png}
+  \caption{Etapas do pipeline para a placa \texttt{LTP-3486}, com detecção,
+  recorte e segmentação corretos. O OCR lê \texttt{LTP3486}.}
+\end{figure}
+
+Além disso, o programa grava \texttt{dataset/placas.csv} com o resultado de
+cada imagem (nome do arquivo, placa real, tipo, coordenadas da caixa, texto
+lido e se acertou), o que ajuda a inspecionar a saída rapidamente.

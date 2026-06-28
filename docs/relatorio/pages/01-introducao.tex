@@ -1,0 +1,53 @@
+\section{Introdução}
+
+Este trabalho implementa um \emph{pipeline} completo de ALPR (\textit{Automatic
+License Plate Recognition}). A partir de uma foto frontal de um veículo, o
+programa localiza a placa, recorta a região de interesse, classifica o layout
+(Antigo ou Mercosul), segmenta os caracteres e lê o texto da placa.
+
+A restrição central do enunciado é que a detecção da placa deve usar apenas
+técnicas clássicas de Processamento Digital de Imagens (PDI), como
+limiarização, detecção de bordas, morfologia e análise de contornos. Não é
+permitido usar \textit{deep learning} nem APIs de OCR ou detecção
+``\textit{end-to-end}''. O Tesseract (OCR) pode ser usado, mas só depois do
+pré-processamento e da segmentação de caracteres feitos por nós.
+
+\subsection{Visão geral do pipeline}
+
+O trabalho segue as oito etapas (A a H) definidas no enunciado. A Etapa A é a
+montagem e anotação do conjunto de dados; as etapas de processamento (B a G)
+têm cada uma o seu módulo Python; e a Etapa H, no \texttt{main.py}, junta
+tudo e gera a saída.
+
+\begin{center}
+\begin{tabularx}{\textwidth}{l l X}
+\toprule
+\textbf{Etapa} & \textbf{Módulo} & \textbf{Função} \\
+\midrule
+A & \texttt{dataset/} & Coleta e anotação das imagens \\
+B & \texttt{pre\_processamento.py} & Filtragem e realce da imagem \\
+C & \texttt{deteccao.py} & Localização da placa (ROI) via PDI clássico \\
+D & \texttt{classificacao.py} & Layout: Antigo \textit{vs.} Mercosul \\
+E & \texttt{segmentacao.py} & Separação dos caracteres \\
+F & \texttt{reconhecimento.py} & OCR por caractere (Tesseract) \\
+G & \texttt{avaliacao.py} & Métricas (IoU, acurácia) \\
+H & \texttt{main.py} & Orquestração e saída \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\subsection{Organização do código}
+
+Todos os parâmetros calibráveis ficam centralizados em \texttt{config.py}, o
+que permite ajustar o comportamento de cada etapa sem mexer na lógica. Esse
+módulo também limpa as saídas de depuração a cada execução, para que as
+imagens de uma rodada não se misturem com as de outra:
+
+\begin{codpy}
+def limpar_saidas():
+  """Remove tudo em src/output/ e recria as subpastas do pipeline."""
+  if os.path.exists(OUTPUT_PATH):
+    shutil.rmtree(OUTPUT_PATH)
+  for subpasta in SUBPASTAS_SAIDA:
+    os.makedirs(subpasta, exist_ok=True)
+\end{codpy}

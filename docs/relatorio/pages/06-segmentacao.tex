@@ -1,0 +1,35 @@
+\section{Etapa E: Segmentação de caracteres}
+
+A partir do recorte da placa, cada caractere é isolado usando rotulação de
+componentes conexos. Esta foi a etapa que deu mais trabalho para calibrar.
+
+\subsection{Upscale antes da binarização}
+
+As ROIs são pequenas (largura em torno de 50 a 150 pixels) e caracteres
+vizinhos acabam ``colados''. Aumentar a resolução em 4 vezes antes do
+\textit{threshold} separa melhor os caracteres na hora da limiarização.
+
+\subsection{Correção de polaridade}
+
+O Otsu às vezes escolhe a polaridade errada, fazendo o fundo virar o blob
+conectado em vez dos caracteres. Em vez de uma heurística frágil, a solução
+testa as duas polaridades e fica com a que produz mais componentes válidos.
+
+\begin{codpy}
+def segmentar_caracteres(roi_placa):
+  placa_binarizada = binarizar_placa(roi_placa)
+  componentes = rotular_componentes_conexos(placa_binarizada)
+  validos = filtrar_componentes_validos(componentes, placa_binarizada)
+
+  # Otsu pode inverter errado; testa a polaridade oposta e usa a melhor
+  invertida = cv2.bitwise_not(placa_binarizada)
+  comp_inv = rotular_componentes_conexos(invertida)
+  validos_inv = filtrar_componentes_validos(comp_inv, invertida)
+
+  if len(validos_inv) > len(validos):
+    placa_binarizada = invertida
+    validos = validos_inv
+
+  recortes, caixas = ordenar_e_recortar_caracteres(validos, placa_binarizada)
+  return [normalizar_caractere(c) for c in recortes], caixas
+\end{codpy}

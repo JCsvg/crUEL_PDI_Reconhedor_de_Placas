@@ -4,7 +4,6 @@ import os
 from config import PRE_PROCESSAMENTO_TEST_PATH, Filtro
 
 
-
 def carregar_imagem(caminho_imagem: str):
   """
   Carrega uma imagem do disco.
@@ -183,7 +182,7 @@ def pre_processar(caminho_imagem: str):
   Orquestra a Etapa B: carrega a imagem e aplica, em sequência, redução
   de ruído, equalização de histograma, aguçamento e normalização de
   intensidade. Salva também as variações de parâmetros testadas em
-  src/test/output/<etapa>/.
+  src/output/pre_processamento/<etapa>/.
 
   Args:
       caminho_imagem (str): caminho do arquivo de imagem a processar.
@@ -215,7 +214,7 @@ def pre_processar(caminho_imagem: str):
   # Aplicação do filtro de equalização de histograma
   print(f"Aplicando equalização de histograma na imagem: {nome}")
   img_equalizada = equalizar_histograma(img_filtro_g3)
-  cv2.imwrite(f"src/test/output/equalizar_histograma/{nome_sem_ext}_equalizada.jpg", img_equalizada)
+  cv2.imwrite(f"{PRE_PROCESSAMENTO_TEST_PATH}/equalizar_histograma/{nome_sem_ext}_equalizada.jpg", img_equalizada)
 
   # Aplicando Nitidez
   print(f"Aplicando nitidez na imagem: {nome}")

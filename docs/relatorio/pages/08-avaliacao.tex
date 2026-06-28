@@ -1,0 +1,28 @@
+\section{Etapa G: Métricas de avaliação}
+
+São três métricas, conforme o enunciado:
+
+\begin{itemize}
+  \item \textbf{IoU} entre a caixa detectada e a anotada, com acerto quando o
+        valor é igual ou maior que 0,5;
+  \item \textbf{Acurácia por caractere}, comparando posição a posição;
+  \item \textbf{Acurácia geral}, ou placa exata, quando a string lida é
+        idêntica à verdadeira.
+\end{itemize}
+
+\begin{codpy}
+def calcular_iou(caixa_detectada, caixa_anotada) -> float:
+  if caixa_detectada is None:
+    return 0.0
+  xd, yd, wd, hd = caixa_detectada
+  xa, ya, wa, ha = caixa_anotada
+  x1 = max(xd, xa)
+  y1 = max(yd, ya)
+  x2 = min(xd + wd, xa + wa)
+  y2 = min(yd + hd, ya + ha)
+  if x2 <= x1 or y2 <= y1:
+    return 0.0
+  area_intersecao = (x2 - x1) * (y2 - y1)
+  area_uniao = wd * hd + wa * ha - area_intersecao
+  return area_intersecao / area_uniao
+\end{codpy}

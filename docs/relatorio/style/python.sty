@@ -1,0 +1,58 @@
+\ProvidesPackage{python}[2026/05/22 Configuracoes de bloco de codigo Python]
+
+% Dependencias para o bloco de codigo funcionar
+\RequirePackage{xcolor} 
+\RequirePackage{listings}
+\RequirePackage[most]{tcolorbox}
+\RequirePackage{cascadia-code}
+
+% Cores exclusivas para o Python (evita conflito com outros pacotes)
+\definecolor{pythonBg}{HTML}{212337}
+\definecolor{pythonString}{HTML}{7AF8CA}
+\definecolor{pythonKeyword}{HTML}{C099FF}
+\definecolor{pythonFuncParam}{HTML}{FF98A4}
+\definecolor{pythonFunc}{HTML}{65BCFF}
+\definecolor{pythonComment}{HTML}{FC946B} % Usado para comentarios neste estilo
+
+% 1. Definimos o estilo do código (sem aplicar globalmente)
+\lstdefinestyle{estilo_python}{
+    language=Python,
+    basicstyle=\footnotesize\fontfamily{\ttdefault}\fontseries{m}\selectfont,
+    numbers=none,
+    lineskip=2pt,
+    numberstyle=\tiny\color{gray}\fontfamily{\ttdefault}\fontseries{l}\selectfont,
+    keywordstyle=\color{pythonKeyword},
+    commentstyle=\color{pythonComment}\fontfamily{\ttdefault}\fontseries{el}\selectfont,
+    identifierstyle=\color{pythonFunc},
+    stringstyle=\color{pythonString}, % <-- IMPORTANTE: tem que ter uma virgula aqui
+    % Quebra automatica de linhas longas para nao sair da caixa
+    breaklines=true,
+    breakatwhitespace=false,
+    columns=fullflexible,
+    keepspaces=true,
+    showstringspaces=false,
+    breakindent=0pt,
+    postbreak=\mbox{\textcolor{gray}{$\hookrightarrow$}\space},
+    extendedchars=true,
+    literate={á}{{\'a}}1 {é}{{\'e}}1 {í}{{\'i}}1 {ó}{{\'o}}1 {ú}{{\'u}}1
+             {Á}{{\'A}}1 {É}{{\'E}}1 {Í}{{\'I}}1 {Ó}{{\'O}}1 {Ú}{{\'U}}1
+             {à}{{\`a}}1 {è}{{\`e}}1 {ì}{{\`i}}1 {ò}{{\`o}}1 {ù}{{\`u}}1
+             {À}{{\`A}}1 {È}{{\'E}}1 {Ì}{{\`I}}1 {Ò}{{\`O}}1 {Ù}{{\`U}}1
+             {ã}{{\~a}}1 {õ}{{\~o}}1 {Ã}{{\~A}}1 {Õ}{{\~O}}1
+             {â}{{\^a}}1 {ê}{{\^e}}1 {î}{{\^i}}1 {ô}{{\^o}}1 {û}{{\^u}}1
+             {Â}{{\^A}}1 {Ê}{{\^E}}1 {Î}{{\^I}}1 {Ô}{{\^O}}1 {Û}{{\^U}}1
+             {ç}{{\c c}}1 {Ç}{{\c C}}1
+}
+
+% 2. Criamos um ambiente EXCLUSIVO para o Python juntando a caixa e o estilo
+\newtcblisting{codpy}[1][]{
+  colback=pythonBg,
+  colframe=pythonBg,
+  coltext=white,
+  boxsep=0pt,
+  arc=4pt,
+  width=\linewidth,
+  listing only, % Avisa que é apenas código (não tenta compilar o texto como LaTeX)
+  listing style=estilo_python, % Puxa o estilo que criamos acima
+  #1 % Permite passar opções extras (opcional)
+}

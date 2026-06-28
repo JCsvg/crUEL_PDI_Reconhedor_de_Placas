@@ -1,0 +1,43 @@
+\section{Etapa F: Reconhecimento (OCR)}
+
+Cada caractere segmentado é lido pelo Tesseract. Duas decisões fizeram a
+acurácia subir bastante.
+
+\subsection{Inversão de cores}
+
+A Etapa E entrega o caractere em branco sobre fundo preto, mas o Tesseract foi
+treinado em texto escuro sobre fundo claro. Só de inverter as cores, a
+acurácia por caractere passou de 14\% para 36\%.
+
+\subsection{Ensemble de PSM com voto majoritário}
+
+Foi a mudança de maior impacto no projeto. Cada caractere é lido três vezes,
+com os modos de segmentação de página 10, 8 e 7 do Tesseract, e a resposta é
+decidida por voto majoritário. Como cada modo erra de um jeito diferente, o
+voto cancela o erro isolado de um deles.
+
+\begin{codpy}
+def reconhecer_caractere(caractere_normalizado) -> str:
+  caractere_para_ocr = cv2.bitwise_not(caractere_normalizado)
+  votos = []
+  for psm in OCR_PSMS:  # [10, 8, 7]
+    config = (f"--oem {OCR_OEM} --psm {psm} "
+              f"-c tessedit_char_whitelist={OCR_WHITELIST}")
+    texto = pytesseract.image_to_string(caractere_para_ocr, config=config)
+    texto_limpo = re.sub(r"[^A-Z0-9]", "", texto.upper())
+    if texto_limpo:
+      votos.append(texto_limpo[0])
+  if not votos:
+    return OCR_FALLBACK
+  return Counter(votos).most_common(1)[0][0]
+\end{codpy}
+
+Essa mudança dobrou o número de placas exatas, de 6 para 12 em 44.
+
+\subsection{Correção posicional}
+
+Por fim, as confusões clássicas do OCR (como O com 0, I com 1, B com 8) são
+corrigidas pelas regras de formato da placa brasileira: as posições 0 a 2 são
+letras, a posição 3 é dígito, e assim por diante. A posição 4, que muda entre
+os dois formatos, só é corrigida quando o layout é conhecido, para não quebrar
+uma leitura que já estava certa.

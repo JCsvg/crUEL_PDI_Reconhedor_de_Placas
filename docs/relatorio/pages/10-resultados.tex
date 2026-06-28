@@ -1,0 +1,27 @@
+\section{Resultados}
+
+Rodando o pipeline sobre as 44 imagens do conjunto, foram obtidos os seguintes
+resultados:
+
+\begin{center}
+\begin{tabularx}{0.8\textwidth}{X r}
+\toprule
+\textbf{Métrica} & \textbf{Valor} \\
+\midrule
+Precisão de detecção (IoU $\geq 0{,}5$) & 61,4\% (27/44) \\
+IoU médio & 0,510 \\
+Acurácia por caractere & 42,5\% \\
+Acurácia geral (placa exata) & 27,3\% (12/44) \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+A detecção é o ponto mais forte do projeto, com IoU médio de 0,510 e 27 das 44
+placas localizadas corretamente. Como é a etapa feita só com PDI clássico, e o
+foco principal do enunciado, esse resultado é o mais relevante.
+
+A leitura final do texto é mais difícil. A acurácia por caractere ficou em
+42,5\%, e a acurácia geral, que exige que a placa inteira esteja correta, em
+27,3\%. A queda de uma métrica para a outra é esperada: como o pipeline é uma
+cadeia, o erro de uma etapa se propaga para as seguintes, e basta um caractere
+errado em sete para a placa inteira contar como erro.

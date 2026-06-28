@@ -1,0 +1,29 @@
+\section{Análise de erros e limitações}
+
+\begin{itemize}
+  \item \textbf{Detecção:} cerca de 17 imagens ficaram com IoU abaixo de 0,5.
+        Quando a ROI não é a placa, e sim a grade do radiador ou uma sombra,
+        nenhuma etapa seguinte consegue funcionar.
+  \item \textbf{Segmentação:} apenas 19 das 44 placas segmentam exatamente os
+        7 caracteres. Caracteres colados (contagem abaixo de 7) ou fragmentados
+        (contagem acima de 7) são o principal limitador. No subconjunto em que
+        a ROI é boa e a contagem está certa, a acurácia por caractere chega a
+        72\%.
+  \item \textbf{OCR:} mesmo com recortes bons, ainda há confusão entre
+        caracteres parecidos. O \textit{ensemble} de PSM e a correção
+        posicional resolvem boa parte, mas não tudo.
+\end{itemize}
+
+\subsection{Tentativas que não compensaram}
+
+Durante a calibração, algumas ideias foram testadas e descartadas por
+medição. Engrossar o traço do caractere antes do OCR subia um pouco a
+acurácia por caractere, mas trocava placas que já estavam corretas por outras,
+sem ganho líquido. Um \textit{ensemble} de OCR mais robusto, com seis votos em
+vez de três, ganhava só uma placa a mais e dobrava o tempo de execução.
+
+\subsection{Trabalho futuro}
+
+Os maiores ganhos viriam de melhorar a segmentação de caracteres colados ou
+fragmentados, e de refinar a detecção para reduzir o número de ROIs erradas.
+São as duas frentes que hoje mais limitam a acurácia final.

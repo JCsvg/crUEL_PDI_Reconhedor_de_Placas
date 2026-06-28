@@ -1,81 +1,96 @@
-"""
-Etapa F do pipeline: Reconhecimento de caracteres (OCR).
+import re
+import cv2
+import pytesseract
+from collections import Counter
+from config import OCR_WHITELIST, OCR_PSMS, OCR_OEM, OCR_FALLBACK
 
-Objetivo geral deste módulo
-----------------------------
-Receber a lista de caracteres já segmentados e normalizados (saída de
-segmentacao.py) e usar o Tesseract (via pytesseract) para reconhecer cada
-um individualmente, concatenando o resultado para formar o texto completo
-da placa.
-
-Restrição importante do enunciado: o Tesseract só pode ser usado DEPOIS
-do pré-processamento e da segmentação próprios — ou seja, ele recebe um
-recorte de um único caractere já isolado, nunca a imagem inteira ou a
-placa completa sem segmentação. Isso é o que diferencia este trabalho de
-simplesmente chamar uma API de OCR "end-to-end" (proibido pelo enunciado).
-"""
-
-# Sugestão de imports (a confirmar quando for implementar):
-# import pytesseract
+# Mapas de correção de confusões clássicas do OCR, usados pelas regras
+# posicionais do formato de placa brasileira.
+PARA_LETRA = {"0": "O", "1": "I", "2": "Z", "4": "A", "5": "S", "6": "G", "7": "T", "8": "B"}
+PARA_DIGITO = {"O": "0", "I": "1", "Z": "2", "A": "4", "S": "5", "G": "6", "T": "7", "B": "8", "D": "0", "Q": "0"}
 
 
 def reconhecer_caractere(caractere_normalizado) -> str:
-    """
-    Aplica o Tesseract sobre a imagem de um único caractere já segmentado
-    e normalizado, retornando o caractere reconhecido.
+  """
+  Reconhece um único caractere com o Tesseract.
 
-    Como deve funcionar:
-    - Chamar pytesseract.image_to_string passando `caractere_normalizado`.
-    - Configurar o Tesseract para o caso de "um único caractere":
-        * page segmentation mode (--psm) 10 é o indicado para reconhecer
-          um único caractere isolado (psm 10 = "treat the image as a
-          single character").
-        * Restringir a whitelist de caracteres aceitos (tessedit_char_
-          whitelist) para letras maiúsculas A-Z e dígitos 0-9, já que
-          placas brasileiras só usam esses símbolos — isso reduz bastante
-          erros de reconhecimento.
-    - Limpar a string retornada (remover espaços, quebras de linha) e
-      manter só o primeiro caractere válido, já que o Tesseract pode às
-      vezes devolver lixo/whitespace extra.
-    - Se o Tesseract não conseguir reconhecer nada (string vazia), decidir
-      um valor de fallback (ex.: "?" ou string vazia) e deixar isso claro
-      para a etapa de avaliação não quebrar ao comparar com o texto
-      verdadeiro.
+  Args:
+      caractere_normalizado (np.ndarray): recorte de um caractere já
+          segmentado e normalizado (saída da Etapa E), em branco sobre
+          fundo preto.
 
-    Parâmetros:
-        caractere_normalizado: array NumPy (h x w), recorte de um único
-                                caractere já normalizado (saída da Etapa E).
+  Returns:
+      str: um único caractere (A-Z ou 0-9), ou OCR_FALLBACK ("?") se o
+      Tesseract não reconhecer nada válido.
+  """
+  # A Etapa E entrega o caractere em branco sobre fundo preto, mas o
+  # Tesseract foi treinado em texto escuro sobre fundo claro — inverter
+  # antes do OCR melhora muito a taxa de acerto.
+  caractere_para_ocr = cv2.bitwise_not(caractere_normalizado)
 
-    Retorno:
-        caractere_reconhecido: string de um único caractere (ou "?"/vazio
-                                em caso de falha).
-    """
-    raise NotImplementedError
+  # Ensemble: lê o caractere com cada PSM e decide por voto majoritário.
+  votos = []
+  for psm in OCR_PSMS:
+    config = f"--oem {OCR_OEM} --psm {psm} -c tessedit_char_whitelist={OCR_WHITELIST}"
+    texto = pytesseract.image_to_string(caractere_para_ocr, config=config)
+    texto_limpo = re.sub(r"[^A-Z0-9]", "", texto.upper())
+    if texto_limpo:
+      votos.append(texto_limpo[0])
+
+  if not votos:
+    return OCR_FALLBACK
+  return Counter(votos).most_common(1)[0][0]
 
 
 def reconhecer_placa(caracteres_segmentados) -> str:
-    """
-    Função "orquestradora" desta etapa: aplica reconhecer_caractere em
-    cada item da lista de caracteres segmentados e concatena o resultado
-    para formar o texto completo da placa.
+  """
+  Orquestra a Etapa F: reconhece cada caractere segmentado e concatena o
+  resultado na ordem de leitura.
 
-    Como deve funcionar:
-    - Iterar sobre `caracteres_segmentados` (já na ordem correta de
-      leitura, da esquerda para a direita — isso é garantido pela
-      Etapa E) e chamar reconhecer_caractere em cada um.
-    - Concatenar todos os caracteres reconhecidos em uma única string,
-      respeitando a ordem.
-    - Esse texto final (`texto_reconhecido`) é o que será comparado com o
-      `texto_verdadeiro` do CSV de anotações na Etapa G (avaliação), e
-      também o que deve ser exibido no terminal para todas as placas do
-      dataset (Etapa H).
+  Args:
+      caracteres_segmentados (list[np.ndarray]): caracteres já ordenados
+          da esquerda para a direita (saída da Etapa E).
 
-    Parâmetros:
-        caracteres_segmentados: lista de arrays NumPy (saída da Etapa E,
-                                 já ordenada da esquerda para a direita).
+  Returns:
+      str: texto completo da placa.
+  """
+  return "".join(reconhecer_caractere(c) for c in caracteres_segmentados)
 
-    Retorno:
-        texto_reconhecido: string com o texto completo da placa,
-                            concatenando o resultado de cada caractere.
-    """
-    raise NotImplementedError
+
+def corrigir_formato_placa(texto: str, layout: str) -> str:
+  """
+  Aplica as regras posicionais do formato de placa brasileira para
+  corrigir confusões clássicas do OCR (O↔0, I↔1, B↔8, etc.).
+
+  Formatos:
+    - Antigo:   LLL NNNN  (0-2 letras, 3-6 dígitos)
+    - Mercosul: LLL N L NN (0-2 letras, 3 dígito, 4 letra, 5-6 dígitos)
+
+  As posições 0-2 (letras), 3 (dígito) e 5-6 (dígitos) são iguais nos dois
+  formatos, então são corrigidas sempre. A posição 4 difere entre os
+  formatos: só é corrigida se o `layout` for conhecido, evitando quebrar
+  uma leitura correta caso a classificação (Etapa D) tenha errado.
+
+  Args:
+      texto (str): texto reconhecido pelo OCR.
+      layout (str): "antigo", "mercosul" ou None.
+
+  Returns:
+      str: texto corrigido (inalterado se não tiver 7 caracteres).
+  """
+  if len(texto) != 7:
+    return texto
+
+  p = list(texto)
+  for i in range(3):
+    p[i] = PARA_LETRA.get(p[i], p[i])
+  p[3] = PARA_DIGITO.get(p[3], p[3])
+  p[5] = PARA_DIGITO.get(p[5], p[5])
+  p[6] = PARA_DIGITO.get(p[6], p[6])
+
+  if layout == "mercosul":
+    p[4] = PARA_LETRA.get(p[4], p[4])
+  elif layout == "antigo":
+    p[4] = PARA_DIGITO.get(p[4], p[4])
+
+  return "".join(p)

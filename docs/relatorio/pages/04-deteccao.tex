@@ -1,0 +1,55 @@
+\section{Etapa C: Detecção da placa}
+
+Esta é a etapa central, e tem que ser feita só com PDI clássico. A primeira
+tentativa, usando Canny com um kernel morfológico quadrado, gerava um mapa de
+bordas poluído pela textura de toda a cena. A solução foi trocar por uma
+técnica mais seletiva para texto.
+
+\subsection{Detecção de bordas: Sobel e Otsu}
+
+Em vez do Canny genérico, usa-se o gradiente de Sobel no eixo X, que realça
+especificamente as bordas verticais. Esse é o padrão típico dos traços dos
+caracteres, então o resultado fica bem mais limpo. A binarização é feita com
+Otsu, que calcula o limiar automaticamente.
+
+\begin{codpy}
+def detectar_bordas(imagem_pre_processada):
+  img_PeB = cv2.cvtColor(imagem_pre_processada, cv2.COLOR_BGR2GRAY)
+  # Sobel-X realca bordas verticais (tracos dos caracteres)
+  sobel_x = cv2.Sobel(img_PeB, cv2.CV_64F, 1, 0, ksize=SOBEL_KSIZE)
+  sobel_abs = np.absolute(sobel_x)
+  sobel_norm = np.uint8(255 * sobel_abs / (sobel_abs.max() + 1e-5))
+  # Otsu: limiar automatico pelo histograma
+  _, img_otsu = cv2.threshold(sobel_norm, 0, 255,
+                              cv2.THRESH_BINARY + cv2.THRESH_OTSU)
+  return img_otsu
+\end{codpy}
+
+\subsection{Morfologia direcional}
+
+O fechamento morfológico usa um kernel largo e baixo (15$\times$5), e não
+quadrado. Esse formato une os traços verticais dos caracteres na horizontal,
+formando a faixa da placa, sem juntá-los na vertical com a carroceria.
+
+\subsection{Seleção do candidato}
+
+Os contornos são extraídos com \texttt{RETR\_TREE}, que também pega contornos
+aninhados, e passam por filtros geométricos: área relativa à imagem, razão de
+aspecto, retangularidade, descarte de quem toca a borda da foto e densidade
+mínima de bordas. Entre os que passam, escolhe-se o de maior área.
+
+\begin{codpy}
+def selecionar_melhor_candidato(candidatos, imagem_morfologica):
+  if not candidatos:
+    return None
+  if len(candidatos) == 1:
+    return candidatos[0]
+  # A densidade minima ja foi exigida no filtro;
+  # aqui escolhe-se a maior area (densidade favoreceria blobs minusculos)
+  melhor_caixa, melhor_area = None, -1
+  for (x, y, w, h) in candidatos:
+    area = w * h
+    if area > melhor_area:
+      melhor_area, melhor_caixa = area, (x, y, w, h)
+  return melhor_caixa
+\end{codpy}

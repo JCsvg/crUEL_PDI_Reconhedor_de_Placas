@@ -1,0 +1,13 @@
+\section{Como executar}
+
+\begin{enumerate}
+  \item Instalar o Tesseract: \texttt{sudo apt-get install tesseract-ocr}
+  \item Instalar as dependências Python:
+        \texttt{pip install -r requirements.txt}
+  \item Rodar o pipeline: \texttt{cd src \&\& python3 main.py}
+\end{enumerate}
+
+A execução imprime a tabela de resultados, salva a visualização em
+\texttt{src/output/} e grava \texttt{dataset/placas.csv} com o resultado de
+cada imagem. Os testes unitários, que cobrem as métricas, a classificação e a
+lógica do OCR, ficam em \texttt{tests/} e rodam com \texttt{pytest}.

@@ -1,0 +1,19 @@
+\section{Etapa D: Classificação do layout}
+
+A placa Mercosul tem uma faixa azul no topo, e a Antiga não. A classificação
+calcula a proporção de pixels azuis no recorte, usando o espaço de cor HSV,
+que é mais robusto a variações de iluminação, e compara com um limiar.
+
+\begin{codpy}
+def calcular_proporcao_azul(roi_placa):
+  img_hsv = cv2.cvtColor(roi_placa, cv2.COLOR_BGR2HSV)
+  limite_inferior = np.array([AZUL_H_MINIMO, AZUL_S_MINIMO, 0])
+  limite_superior = np.array([AZUL_H_MAXIMO, 255, 255])
+  mascara_azul = cv2.inRange(img_hsv, limite_inferior, limite_superior)
+  total = roi_placa.shape[0] * roi_placa.shape[1]
+  return cv2.countNonZero(mascara_azul) / total
+\end{codpy}
+
+Subindo a saturação mínima para um valor alto (S igual ou maior que 100),
+exige-se uma cor realmente vívida, e não um cinza azulado. Com esse ajuste, a
+acurácia da classificação subiu de 36 para 39 acertos em 44.

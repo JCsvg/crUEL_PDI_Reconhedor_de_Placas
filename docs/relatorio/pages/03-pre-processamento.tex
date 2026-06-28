@@ -1,0 +1,39 @@
+\section{Etapa B: Pré-processamento}
+
+O objetivo desta etapa é melhorar a qualidade da imagem antes da detecção.
+São aplicadas quatro operações em sequência, todas com base em PDI.
+
+\subsection{Redução de ruído}
+
+Aplica-se um filtro de suavização para remover ruído de captura e de
+compressão, sem destruir os contornos finos dos caracteres. Foram comparados
+visualmente os filtros Gaussiano e de mediana, nos tamanhos 3$\times$3 e
+5$\times$5. O escolhido foi o Gaussiano 3$\times$3, por preservar melhor os
+detalhes pequenos.
+
+\subsection{Equalização de histograma (CLAHE)}
+
+O CLAHE (\textit{Contrast Limited Adaptive Histogram Equalization}) melhora o
+contraste de forma local, em blocos, evitando saturar regiões que já estão bem
+iluminadas. Ele é aplicado só no canal de luminância (Y do espaço YCrCb),
+preservando as cores. Isso é importante porque a Etapa D depende da cor azul
+da faixa Mercosul.
+
+\begin{codpy}
+def equalizar_histograma(imagem_sem_ruido):
+  img_convertida = cv2.cvtColor(imagem_sem_ruido, cv2.COLOR_BGR2YCrCb)
+  y, cr, cb = cv2.split(img_convertida)
+  clahe = cv2.createCLAHE(clipLimit=2.0, tileGridSize=(8, 8))
+  canal_equalizado = clahe.apply(y)
+  img_equalizada = cv2.merge((canal_equalizado, cr, cb))
+  return cv2.cvtColor(img_equalizada, cv2.COLOR_YCrCb2BGR)
+\end{codpy}
+
+\subsection{Aguçamento e normalização}
+
+O aguçamento usa a técnica de \textit{unsharp masking}: borra a imagem,
+subtrai para obter a máscara de detalhes e soma essa máscara de volta,
+amplificada. Por fim, a normalização \textit{min-max}
+(\texttt{cv2.normalize} com \texttt{NORM\_MINMAX}) espalha a intensidade para
+a faixa de 0 a 255, padronizando o contraste entre imagens de origens
+diferentes.

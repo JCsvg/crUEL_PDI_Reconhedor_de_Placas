@@ -1,0 +1,61 @@
+\ProvidesPackage{style/main}[2026/06/28 Configuracoes gerais do relatorio]
+
+% ----------------------------------------------------------------------
+% Codificacao, idioma e fontes
+% ----------------------------------------------------------------------
+\RequirePackage[utf8]{inputenc}
+\RequirePackage[T1]{fontenc}
+\RequirePackage[brazil]{babel}
+\RequirePackage{lmodern}
+\RequirePackage{microtype}
+
+% ----------------------------------------------------------------------
+% Layout da pagina
+% ----------------------------------------------------------------------
+\RequirePackage[a4paper,margin=2.5cm]{geometry}
+\RequirePackage{setspace}
+\onehalfspacing
+\RequirePackage{indentfirst}
+\RequirePackage{parskip}
+
+% ----------------------------------------------------------------------
+% Graficos, cores, tabelas e links
+% ----------------------------------------------------------------------
+\RequirePackage{graphicx}
+\RequirePackage{xcolor}
+\RequirePackage{booktabs}
+\RequirePackage{tabularx}
+\RequirePackage{array}
+\RequirePackage{float}
+\RequirePackage{caption}
+\RequirePackage[hidelinks]{hyperref}
+
+% Cor institucional (verde UEL)
+\definecolor{uelGreen}{HTML}{1B7A3D}
+
+% ----------------------------------------------------------------------
+% Titulos de secao com toque de cor
+% ----------------------------------------------------------------------
+\RequirePackage{titlesec}
+\titleformat{\section}{\Large\bfseries\color{uelGreen}}{\thesection}{1em}{}
+\titleformat{\subsection}{\large\bfseries}{\thesubsection}{1em}{}
+
+% ----------------------------------------------------------------------
+% Comando de capa no padrao UEL
+% Uso: \capauel{Titulo}{Autores (separados por \\)}{Cidade}{Ano}
+% ----------------------------------------------------------------------
+\newcommand{\capauel}[4]{%
+  \begin{titlepage}
+    \centering
+    \noindent\includegraphics[width=0.7\textwidth]{img/UEL-horizontal-completa-cor.png}\\[2pt]
+    {\color{uelGreen}\rule{\textwidth}{3pt}}\\[4cm]
+    {\Large\bfseries #1\par}
+    \vfill
+    {\large\bfseries #2 \par}
+    \vspace{2cm}
+    {\large\bfseries #3\par}
+    {\large\bfseries #4\par}
+    \vspace{0.3cm}
+    {\color{uelGreen}\rule{\textwidth}{3pt}}
+  \end{titlepage}%
+}

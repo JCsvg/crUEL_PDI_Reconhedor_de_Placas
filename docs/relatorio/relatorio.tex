@@ -1,0 +1,38 @@
+\documentclass[12pt]{article}
+
+\usepackage{style/main}
+\usepackage{style/python}
+
+\begin{document}
+
+% ----------------------------------------------------------------------
+% Capa (padrao UEL)
+% ----------------------------------------------------------------------
+\capauel
+  {Sistema de Reconhecimento de Placas Veiculares (ALPR)\\[4pt]
+   \large Processamento de Imagens (1COP034)\\[2pt]
+   \large Trabalho Final, 2º Bimestre}
+  {Jota}
+  {LONDRINA - PR}
+  {2026}
+
+\tableofcontents
+\newpage
+
+% ----------------------------------------------------------------------
+% Capitulos (um arquivo .tex por capitulo, em pages/)
+% ----------------------------------------------------------------------
+\input{pages/01-introducao}
+\input{pages/02-conjunto-dados}
+\input{pages/03-pre-processamento}
+\input{pages/04-deteccao}
+\input{pages/05-classificacao}
+\input{pages/06-segmentacao}
+\input{pages/07-reconhecimento}
+\input{pages/08-avaliacao}
+\input{pages/09-saida}
+\input{pages/10-resultados}
+\input{pages/11-analise-erros}
+\input{pages/12-execucao}
+
+\end{document}
