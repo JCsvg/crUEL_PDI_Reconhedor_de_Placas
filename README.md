@@ -1,16 +1,19 @@
-# Sistema de Reconhecimento de Placas Veiculares (ALPR)
+# Reconhecedor de Placas Veiculares (ALPR)
 
-Pipeline completo de **ALPR** (*Automatic License Plate Recognition*) que, a
-partir de uma foto frontal de um veículo, localiza a placa, classifica o
-layout (Antigo ou Mercosul), segmenta os caracteres e lê o texto da placa.
+Trabalho final de Processamento de Imagens da UEL. O programa localiza a placa na foto, separa os caracteres e usa o Tesseract para lê-los. Em 44 imagens, localizou 27 placas e acertou a leitura completa de 17.
 
-> Trabalho Final da disciplina **Processamento de Imagens (1COP034)** —
-> Universidade Estadual de Londrina (UEL).
+| Placa localizada | Etapas do processamento |
+| :---: | :---: |
+| ![Placa localizada](imagens/readme/alpr-placa.webp) | ![Etapas do processamento](imagens/readme/alpr-etapas.webp) |
 
-A **detecção da placa** é feita exclusivamente com técnicas clássicas de
-Processamento Digital de Imagens (PDI) — Sobel, Otsu, morfologia e análise de
-contornos — sem *deep learning* nem APIs *end-to-end*. O Tesseract (OCR) é
-usado apenas **depois** da segmentação própria dos caracteres.
+## Ferramentas usadas
+
+| Ferramenta | Uso no projeto |
+| --- | --- |
+| Python, OpenCV e NumPy | Detecção de bordas, análise de contornos e separação dos caracteres. |
+| Tesseract e pytesseract | Leitura dos caracteres depois da segmentação. |
+| Matplotlib | Visualização das etapas do processamento. |
+| pytest | Testes das métricas, do formato da placa e da leitura. |
 
 ## Pipeline
 
@@ -35,9 +38,7 @@ Todos os parâmetros calibráveis ficam em `src/config.py`.
 | Acurácia por caractere | **52,6%** |
 | Acurácia geral (placa exata) | **38,6%** (17/44) |
 
-Comparado com pipelines de colegas sobre o mesmo conjunto, nosso IoU médio
-(0,510) é o segundo melhor — a detecção, que é a parte obrigatória em PDI
-clássico, é o ponto mais forte do projeto. Detalhes no relatório.
+[Relatório da disciplina 1COP034](docs/relatorio/relatorio.pdf)
 
 ## Estrutura do projeto
 
