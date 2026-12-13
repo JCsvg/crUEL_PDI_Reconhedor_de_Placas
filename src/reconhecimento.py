@@ -94,3 +94,21 @@ def corrigir_formato_placa(texto: str, layout: str) -> str:
     p[4] = PARA_DIGITO.get(p[4], p[4])
 
   return "".join(p)
+
+
+def completar_leitura(caracteres, texto, layout):
+  """Confere os sete glifos alinhados como linha e como palavra."""
+  if len(caracteres) != 7:
+    return texto
+  padrao = r"[A-Z]{3}[0-9][A-Z][0-9]{2}" if layout == "mercosul" else r"[A-Z]{3}[0-9]{4}"
+  linha = cv2.bitwise_not(cv2.hconcat(caracteres))
+  linha = cv2.copyMakeBorder(linha, 10, 10, 10, 10, cv2.BORDER_CONSTANT, value=255)
+  leituras = []
+  for modo in (7, 8):
+    config = f"--psm {modo} --oem {OCR_OEM} -c tessedit_char_whitelist={OCR_WHITELIST}"
+    bruto = pytesseract.image_to_string(linha, config=config)
+    candidato = corrigir_formato_placa(re.sub("[^A-Z0-9]", "", bruto.upper()), layout)
+    if not re.fullmatch(padrao, candidato):
+      return texto
+    leituras.append(candidato)
+  return leituras[0] if leituras[0] == leituras[1] else texto

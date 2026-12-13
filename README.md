@@ -20,7 +20,7 @@ usado apenas **depois** da segmentação própria dos caracteres.
 | C | `src/deteccao.py` | Localização da placa (ROI) via Sobel + Otsu + morfologia |
 | D | `src/classificacao.py` | Layout Antigo vs. Mercosul (proporção de azul em HSV) |
 | E | `src/segmentacao.py` | Segmentação de caracteres (componentes conexos) |
-| F | `src/reconhecimento.py` | OCR por caractere (Tesseract, ensemble de PSM) |
+| F | `src/reconhecimento.py` | OCR por caractere e conferência da linha segmentada (Tesseract) |
 | G | `src/avaliacao.py` | Métricas: IoU, acurácia por caractere e geral |
 | H | `src/main.py` | Orquestra tudo e gera a saída (terminal + visualização) |
 
@@ -32,8 +32,8 @@ Todos os parâmetros calibráveis ficam em `src/config.py`.
 |---|---|
 | Precisão de detecção (IoU ≥ 0,5) | **61,4%** (27/44) |
 | IoU médio | **0,510** |
-| Acurácia por caractere | **42,5%** |
-| Acurácia geral (placa exata) | **27,3%** (12/44) |
+| Acurácia por caractere | **52,6%** |
+| Acurácia geral (placa exata) | **38,6%** (17/44) |
 
 Comparado com pipelines de colegas sobre o mesmo conjunto, nosso IoU médio
 (0,510) é o segundo melhor — a detecção, que é a parte obrigatória em PDI
@@ -83,7 +83,7 @@ clássico, é o ponto mais forte do projeto. Detalhes no relatório.
    ```
 
 A execução imprime a tabela de resultados no terminal, salva a visualização
-das etapas em `src/output/etapas_placa_exemplo.png` e grava o resultado por
+das etapas em `src/output/etapas_placa_exemplo.png`, a detecção em `src/output/placa_detectada.png` (ambas com 1200 × 1200 px) e grava o resultado por
 imagem em `dataset/placas.csv`.
 
 ## Testes

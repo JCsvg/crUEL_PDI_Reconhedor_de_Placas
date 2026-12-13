@@ -2,13 +2,14 @@ import os
 import csv
 import cv2
 import matplotlib.pyplot as plt
+from matplotlib.patches import Rectangle
 
-from config import IMAGE_PATH, OUTPUT_PATH, CSV_PLACAS_PATH
+from config import IMAGE_PATH, OUTPUT_PATH, CSV_PLACAS_PATH, SEGMENTACAO_FATOR_UPSCALE
 from pre_processamento import pre_processar
 from deteccao import detectar_placa
 from classificacao import classificar_layout
 from segmentacao import segmentar_caracteres
-from reconhecimento import reconhecer_placa, corrigir_formato_placa
+from reconhecimento import reconhecer_placa, corrigir_formato_placa, completar_leitura
 from avaliacao import calcular_iou, calcular_acuracia_caractere, gerar_relatorio_metricas
 
 
@@ -83,16 +84,24 @@ def processar_uma_placa(anotacao: dict) -> dict:
     resultado["acuracia_caractere"] = 0.0
     return resultado
 
-  layout_placa = classificar_layout(roi_placa)
+  # A equalização da detecção pode unir glifos vizinhos ou apagar seus contornos.
+  x, y, largura, altura = caixa_detectada
+  original = imagem_original[y:y + altura, x:x + largura]
+  layout_placa = classificar_layout(original)
   resultado["layout_placa"] = layout_placa
 
   caracteres_segmentados, caixas_caracteres = segmentar_caracteres(roi_placa)
+  glifos, caixas = segmentar_caracteres(original)
+  if len(glifos) == 7:
+    caracteres_segmentados, caixas_caracteres = glifos, caixas
+    resultado["roi_placa"] = original
   resultado["caracteres_segmentados"] = caracteres_segmentados
   resultado["caixas_caracteres"] = caixas_caracteres
 
   # OCR + correção pelas regras posicionais do formato de placa brasileira.
   texto_reconhecido = reconhecer_placa(caracteres_segmentados)
   texto_reconhecido = corrigir_formato_placa(texto_reconhecido, layout_placa)
+  texto_reconhecido = completar_leitura(caracteres_segmentados, texto_reconhecido, layout_placa)
   resultado["texto_reconhecido"] = texto_reconhecido
 
   resultado["iou"] = calcular_iou(caixa_detectada, anotacao["caixa_anotada"])
@@ -119,13 +128,17 @@ def exibir_visualizacao_etapa_h(resultado: dict):
       (0, 255, 0), (255, 0, 0), (0, 0, 255), (0, 255, 255),
       (255, 0, 255), (255, 165, 0), (128, 0, 128),
   ]
-  img_caracteres = roi_placa.copy() if roi_placa is not None else None
+  img_caracteres = None
+  if roi_placa is not None and roi_placa.size:
+    # As caixas estão no espaço de coordenadas da imagem ampliada na segmentação.
+    img_caracteres = cv2.resize(roi_placa, None, fx=SEGMENTACAO_FATOR_UPSCALE,
+                                fy=SEGMENTACAO_FATOR_UPSCALE, interpolation=cv2.INTER_CUBIC)
   if img_caracteres is not None:
     for indice, (x, y, w, h) in enumerate(resultado["caixas_caracteres"]):
       cor = cores[indice % len(cores)]
-      cv2.rectangle(img_caracteres, (x, y), (x + w, y + h), cor, 1)
+      cv2.rectangle(img_caracteres, (x, y), (x + w, y + h), cor, 3)
       cv2.putText(img_caracteres, str(indice), (x, max(0, y - 2)),
-                  cv2.FONT_HERSHEY_SIMPLEX, 0.4, cor, 1)
+                  cv2.FONT_HERSHEY_SIMPLEX, 0.9, cor, 2)
 
   paineis = [
       ("Original", resultado["imagem_original"]),
@@ -134,23 +147,37 @@ def exibir_visualizacao_etapa_h(resultado: dict):
       ("Caracteres segmentados", img_caracteres),
   ]
 
-  figura, eixos = plt.subplots(1, 4, figsize=(16, 4))
-  for eixo, (titulo, imagem) in zip(eixos, paineis):
-    eixo.set_title(titulo)
+  fundo = "#101b2c"
+  destaque = "#51efc0"
+  figura, eixos = plt.subplots(2, 2, figsize=(10, 10), facecolor=fundo)
+  figura.subplots_adjust(left=.04, right=.96, bottom=.04, top=.87, wspace=.08, hspace=.22)
+  leitura = resultado["texto_reconhecido"] or "Sem leitura"
+  layout = resultado["layout_placa"] or "indefinido"
+  figura.text(.04, .94, leitura, fontsize=26, color=destaque, weight="bold")
+  figura.text(.96, .94, f"Formato {layout}", ha="right", color="white", fontsize=16)
+  for eixo, (titulo, imagem) in zip(eixos.flat, paineis):
+    eixo.set_title(titulo, color="white", fontsize=14, pad=10)
     eixo.axis("off")
-    if imagem is not None and imagem.size > 0:
+    if imagem is None or not imagem.size:
+      eixo.text(.5, .5, "Sem detecção", color="white", ha="center")
+    elif imagem.ndim == 2:
+      eixo.imshow(imagem, cmap="gray")
+    else:
       eixo.imshow(cv2.cvtColor(imagem, cv2.COLOR_BGR2RGB))
+  figura.savefig(os.path.join(OUTPUT_PATH, "etapas_placa_exemplo.png"), dpi=120)
+  plt.close(figura)
 
-  figura.suptitle(
-      f"{resultado['nome_arquivo']} | real: {resultado['texto_verdadeiro']} | "
-      f"OCR: {resultado['texto_reconhecido']} | layout: {resultado['layout_placa']}"
-  )
-  figura.tight_layout()
-
-  caminho_saida = os.path.join(OUTPUT_PATH, "etapas_placa_exemplo.png")
-  figura.savefig(caminho_saida)
-  print(f"\nVisualização da Etapa H salva em {caminho_saida}")
-  plt.show()
+  capa = plt.figure(figsize=(10, 10), facecolor=fundo)
+  eixo = capa.add_axes([.04, .19, .92, .77])
+  eixo.axis("off")
+  eixo.imshow(cv2.cvtColor(resultado["imagem_original"], cv2.COLOR_BGR2RGB))
+  if resultado["caixa_detectada"] is not None:
+    x, y, w, h = resultado["caixa_detectada"]
+    eixo.add_patch(Rectangle((x, y), w, h, fill=False, edgecolor=destaque, linewidth=3))
+  capa.text(.06, .09, leitura, color=destaque, fontsize=38, weight="bold")
+  capa.text(.94, .10, f"Formato {layout}", ha="right", color="white", fontsize=20)
+  capa.savefig(os.path.join(OUTPUT_PATH, "placa_detectada.png"), dpi=120)
+  plt.close(capa)
 
 
 def exibir_resultados_terminal(resultados_por_placa, metricas_finais: dict):

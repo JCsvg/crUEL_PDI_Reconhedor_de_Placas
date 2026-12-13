@@ -1,7 +1,6 @@
 import os
 import re
 import csv
-import shutil
 import enum
 
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -18,8 +17,6 @@ OUTPUT_PATH = os.path.join(BASE_DIR, "src", "output")
 PRE_PROCESSAMENTO_TEST_PATH = os.path.join(OUTPUT_PATH, "pre_processamento")
 DETECCAO_TEST_PATH = os.path.join(OUTPUT_PATH, "deteccao")
 
-# Subpastas usadas pelos módulos para salvar imagens de teste/depuração.
-# Recriadas do zero a cada execução por limpar_saidas().
 SUBPASTAS_SAIDA = [
     os.path.join(PRE_PROCESSAMENTO_TEST_PATH, "reduzir_ruido"),
     os.path.join(PRE_PROCESSAMENTO_TEST_PATH, "equalizar_histograma"),
@@ -33,20 +30,10 @@ SUBPASTAS_SAIDA = [
 ]
 
 
-def limpar_saidas():
-  """
-  Remove tudo em src/output/ e recria as subpastas usadas pelo pipeline.
+# Importar um módulo ou executar os testes deve preservar resultados anteriores.
+for subpasta in SUBPASTAS_SAIDA:
+  os.makedirs(subpasta, exist_ok=True)
 
-  Chamada a cada execução do programa, para que as imagens de teste/
-  depuração nunca fiquem misturadas entre execuções diferentes.
-  """
-  if os.path.exists(OUTPUT_PATH):
-    shutil.rmtree(OUTPUT_PATH)
-  for subpasta in SUBPASTAS_SAIDA:
-    os.makedirs(subpasta, exist_ok=True)
-
-
-limpar_saidas()
 
 # Classes de Apoio
 class Filtro(enum.Enum):
