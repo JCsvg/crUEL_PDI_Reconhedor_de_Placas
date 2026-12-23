@@ -21,3 +21,6 @@ env/
 
 # Benchmark dos projetos de referencia
 benchmark/
+
+/lab/node_modules/
+/lab/dist/

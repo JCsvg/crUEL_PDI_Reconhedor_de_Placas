@@ -6,6 +6,28 @@ Trabalho final de Processamento de Imagens da UEL. O programa localiza a placa n
 | :---: | :---: |
 | ![Placa localizada](imagens/readme/alpr-placa.webp) | ![Etapas do processamento](imagens/readme/alpr-etapas.webp) |
 
+## Demo no navegador
+
+[Abrir o leitor de placas](https://jcsvg.github.io/crUEL_PDI_Reconhedor_de_Placas/)
+
+A página em `lab/` é uma versão web feita para experimentar as etapas. Ela usa placas sintéticas e roda Tesseract.js no navegador, sem enviar imagens.
+
+- Mostra cinza, bordas (Sobel), binarização e segmentação enquanto você muda brilho, desfoque, chuva, sombra e limiar.
+- Lê imagem, vídeo ou câmera a partir de um recorte da linha de caracteres (não localiza a placa no veículo).
+- Compara três leituras: linha em cinza, linha binarizada e caractere a caractere com correção por posição, como no código Python.
+- Roda uma bateria nas 8 placas sintéticas e mostra placas exatas, acerto por caractere, precisão e tempo.
+- Tem uma cancela com histórico de entradas e saídas e correção manual da leitura.
+
+Para rodar localmente, com Node 22:
+
+```bash
+cd lab
+npm ci
+npm test
+npm run build
+python3 -m http.server -d dist 8000
+```
+
 ## Ferramentas usadas
 
 | Ferramenta | Uso no projeto |
