@@ -3,163 +3,181 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>Cancela | Laboratório de leitura de placas</title>
+    <title>Leitor de placas</title>
     <link rel="stylesheet" href="style.css" />
     <link
       rel="icon"
       href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 20'><rect width='32' height='20' rx='3' fill='white' stroke='black'/><rect width='32' height='6' fill='%23003399'/><path d='M4 11h6v5H4zm9 0h6v5h-6zm9 0h6v5h-6z'/></svg>"
     />
+    <script>
+      document.documentElement.dataset.t =
+        new URLSearchParams(location.search).get("t") ||
+        localStorage.getItem("placas-theme") ||
+        (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+    </script>
   </head>
   <body>
-    <header>
-      <div class="placa">
-        <span>Laboratório de visão computacional</span>
-        <h1>LEITOR DE PLACAS</h1>
-      </div>
-      <p>
-        Uma cancela de estacionamento que você pode sabotar: escureça, desfoque e
-        faça chover para ver quando a leitura falha. Os exemplos são sintéticos.
-        Ao abrir foto, vídeo ou câmera, enquadre só a linha de caracteres. A
-        imagem não sai do navegador.
-      </p>
+    <header class="menu">
+      <h1>Leitor de placas</h1>
+      <details>
+        <summary>Arquivo</summary>
+        <div>
+          <button id="openFile">Abrir imagem ou vídeo</button>
+          <button id="next">Trocar placa</button>
+          <button data-dialog="about">Sobre</button>
+        </div>
+      </details>
+      <details>
+        <summary>Imagem</summary>
+        <div>
+          <button id="recenter">Voltar o recorte à posição inicial</button>
+          <button id="resetTune">Voltar os ajustes</button>
+        </div>
+      </details>
+      <details>
+        <summary>Filtros</summary>
+        <div>
+          <button data-layer="0">Original</button>
+          <button data-layer="1">Tons de cinza</button>
+          <button data-layer="2">Bordas (Sobel)</button>
+          <button data-layer="3">Binarização</button>
+          <button data-layer="4">Segmentação</button>
+        </div>
+      </details>
+      <details>
+        <summary>Câmera</summary>
+        <div>
+          <button id="cam">Ligar a câmera</button>
+          <button id="clip">Vídeo sintético</button>
+        </div>
+      </details>
+      <button data-dialog="gate">Cancela</button>
+      <button data-dialog="tests">Bateria de teste</button>
+      <button id="theme">Claro / escuro</button>
+      <input id="file" type="file" accept="image/*,video/*" tabindex="-1" aria-label="Abrir imagem ou vídeo" />
     </header>
+    <div class="options">
+      <span>Recorte</span>
+      <span>X <output id="crop-x"></output></span>
+      <span>Y <output id="crop-y"></output></span>
+      <span>L <output id="crop-w"></output></span>
+      <span>A <output id="crop-h"></output></span>
+      <label
+        >Leitura:
+        <select id="method">
+          <option value="">automática</option>
+          <option value="Por caractere">caractere a caractere</option>
+          <option value="Binarização">binarização</option>
+          <option value="Cinza">cinza</option>
+        </select></label
+      >
+      <button id="read">Ler a placa</button>
+    </div>
+    <div class="tools" role="toolbar" aria-label="Ferramentas">
+      <button data-tool="move" aria-pressed="true" title="Mover o recorte" aria-label="Mover o recorte">✥</button>
+      <button data-tool="draw" aria-pressed="false" title="Desenhar o recorte" aria-label="Desenhar o recorte">⬚</button>
+      <button id="editTool" title="Corrigir a leitura" aria-label="Corrigir a leitura">✎</button>
+      <button id="tuneTool" title="Voltar os ajustes" aria-label="Voltar os ajustes">◐</button>
+      <button id="zoomTool" title="Aproximar" aria-label="Aproximar">⌕</button>
+      <button data-tool="pan" aria-pressed="false" title="Arrastar a imagem" aria-label="Arrastar a imagem">✋︎</button>
+    </div>
     <main>
-      <div class="patio">
-        <section class="camera" aria-label="Câmera da cancela">
-          <div class="row">
-            <button id="sample">Trocar placa</button>
-            <label class="button"
-              >Abrir imagem ou vídeo<input
-                id="file"
-                type="file"
-                accept="image/*,video/*"
-            /></label>
-            <button id="clip">Vídeo sintético</button>
-            <button id="cam">Câmera</button>
-          </div>
-          <video hidden muted playsinline></video>
-          <button id="shot" class="go" hidden>Capturar quadro</button>
-          <div class="visor">
-            <canvas
-              id="raw"
-              role="img"
-              aria-label="Placa com as condições aplicadas"
-            ></canvas>
-          </div>
-          <div class="tune">
-            <label
-              >Brilho<input
-                type="range"
-                min="25"
-                max="175"
-                value="100"
-                id="light"
-            /></label>
-            <label
-              >Desfoque<input
-                type="range"
-                min="0"
-                max="9"
-                value="0"
-                id="blur"
-            /></label>
-            <label
-              >Chuva<input type="range" min="0" max="100" value="0" id="rain"
-            /></label>
-            <label
-              >Sombra<input
-                type="range"
-                min="0"
-                max="90"
-                value="0"
-                id="shadow"
-            /></label>
-            <label
-              >Limiar<input
-                type="range"
-                min="30"
-                max="245"
-                value="140"
-                id="threshold"
-            /></label>
-          </div>
-          <h2>O que o programa enxerga</h2>
-          <div id="steps"></div>
-          <button id="read" class="go">Ler a placa</button>
-          <p id="status" role="status"></p>
-        </section>
-        <aside class="cupom" aria-label="Guarita">
-          <h2>Guarita</h2>
-          <p>
-            Cinza e binarização mandam a linha inteira ao Tesseract. Por
-            caractere separa os componentes, lê um a um e corrige trocas como O
-            e 0 pela posição, como no programa Python. Cada número é a confiança
-            do Tesseract.
-          </p>
-          <div id="results"></div>
-          <label
-            >Revise antes de liberar<input
-              id="plate"
-              maxlength="7"
-              placeholder="ABC1D23"
-              autocomplete="off"
-          /></label>
-          <button id="confirm" class="go">Liberar cancela</button>
-          <div class="road" id="road" aria-hidden="true">
-            <div id="car"><i></i><i></i></div>
-            <div id="post"></div>
-            <div id="arm"></div>
-          </div>
-          <b id="lot">Pátio vazio</b>
-          <ol id="history"></ol>
-          <button id="clear">Apagar registros</button>
-        </aside>
+      <nav class="tabs" aria-label="Documentos">
+        <button id="tabFile" aria-current="page"></button>
+        <button id="sample"></button>
+        <button id="tabCam">câmera</button>
+      </nav>
+      <div id="view">
+        <div id="frame" data-tool="move">
+          <canvas id="raw" role="img" aria-label="Imagem aberta, com as condições aplicadas no recorte"></canvas>
+          <div id="sel"><b>placa</b></div>
+        </div>
+        <video hidden muted playsinline></video>
+        <button id="shot" hidden>Capturar quadro</button>
       </div>
-      <section class="painel">
-        <h2>Comparação de algoritmos</h2>
-        <p>
-          Lê as 8 placas sintéticas pelos três métodos com os controles atuais.
-          Caracteres é a fração das posições certas. Precisão é a fração certa
-          entre os caracteres lidos.
-        </p>
-        <button id="bench" class="go">Rodar bateria</button>
-        <p id="benchStatus" role="status"></p>
-        <div id="benchTable" class="scroll"></div>
-        <h2>Passagens confirmadas nesta aba</h2>
-        <p>A correção que você confirma vale como gabarito.</p>
-        <div id="metrics" class="scroll"></div>
-      </section>
-      <section class="python">
-        <h2>Resultados do projeto em Python</h2>
-        <dl>
-          <div>
-            <dt>fotos avaliadas</dt>
-            <dd>44</dd>
-          </div>
-          <div>
-            <dt>placas localizadas</dt>
-            <dd>27</dd>
-          </div>
-          <div>
-            <dt>leituras exatas</dt>
-            <dd>17</dd>
-          </div>
-          <div>
-            <dt>das placas completas</dt>
-            <dd>38,6%</dd>
-          </div>
-        </dl>
-        <p>
-          Precisão de localização de 61,4% (IoU a partir de 0,5), IoU médio de
-          0,510 e 52,6% de acerto por caractere. O programa Python localiza a
-          placa no veículo e esta página parte de um recorte manual, por isso os
-          números não se comparam.
-          <a href="https://github.com/JCsvg/crUEL_PDI_Reconhedor_de_Placas"
-            >Código no GitHub</a
-          >
-        </p>
-      </section>
     </main>
+    <aside>
+      <h2>Etapas (camadas)</h2>
+      <div id="steps"></div>
+      <h2>Ajustes da camada</h2>
+      <div class="tune">
+        <label>Limiar <span></span><input type="range" min="30" max="245" value="140" id="threshold" /></label>
+        <label>Brilho <span></span><input type="range" min="25" max="175" value="100" id="light" /></label>
+        <label>Desfoque <span></span><input type="range" min="0" max="9" value="0" id="blur" /></label>
+        <label>Chuva <span></span><input type="range" min="0" max="100" value="0" id="rain" /></label>
+        <label>Sombra <span></span><input type="range" min="0" max="90" value="0" id="shadow" /></label>
+      </div>
+      <h2>Resultado</h2>
+      <div class="result">
+        <input id="plate" maxlength="7" placeholder="ABC1D23" autocomplete="off" aria-label="Revise antes de liberar" />
+        <p id="count"></p>
+        <div id="results"></div>
+        <button id="confirm">Liberar cancela</button>
+      </div>
+    </aside>
+    <footer>
+      <span id="zoom">Zoom 100%</span>
+      <span>Processado neste navegador, nada é enviado</span>
+      <span id="status" role="status"></span>
+    </footer>
+
+    <dialog id="gate">
+      <h2>Guarita</h2>
+      <div class="road" id="road" aria-hidden="true">
+        <div id="car"><i></i><i></i></div>
+        <div id="post"></div>
+        <div id="arm"></div>
+      </div>
+      <b id="lot">Pátio vazio</b>
+      <ol id="history"></ol>
+      <button id="clear">Apagar registros</button>
+      <button onclick="this.closest('dialog').close()">Fechar</button>
+    </dialog>
+    <dialog id="tests">
+      <h2>Comparação de algoritmos</h2>
+      <p>
+        Lê as 8 placas sintéticas pelos três métodos com os controles atuais.
+        Caracteres é a fração das posições certas. Precisão é a fração certa
+        entre os caracteres lidos.
+      </p>
+      <button id="bench">Rodar bateria</button>
+      <p id="benchStatus" role="status"></p>
+      <div id="benchTable" class="scroll"></div>
+      <h2>Passagens confirmadas nesta aba</h2>
+      <p>A correção que você confirma vale como gabarito.</p>
+      <div id="metrics" class="scroll"></div>
+      <h2>Resultados do projeto em Python</h2>
+      <dl>
+        <div><dt>fotos avaliadas</dt><dd>44</dd></div>
+        <div><dt>placas localizadas</dt><dd>27</dd></div>
+        <div><dt>leituras exatas</dt><dd>17</dd></div>
+        <div><dt>das placas completas</dt><dd>38,6%</dd></div>
+      </dl>
+      <p>
+        Precisão de localização de 61,4% (IoU a partir de 0,5), IoU médio de
+        0,510 e 52,6% de acerto por caractere. O programa Python localiza a
+        placa no veículo e esta página parte de um recorte manual, por isso os
+        números não se comparam.
+        <a href="https://github.com/JCsvg/crUEL_PDI_Reconhedor_de_Placas">Código no GitHub</a>
+      </p>
+      <button onclick="this.closest('dialog').close()">Fechar</button>
+    </dialog>
+    <dialog id="about">
+      <h2>Sobre</h2>
+      <p>
+        Uma cancela de estacionamento que você pode sabotar: escureça, desfoque
+        e faça chover para ver quando a leitura falha. Os exemplos são
+        sintéticos. Ao abrir foto, vídeo ou câmera, enquadre só a linha de
+        caracteres. A imagem não sai do navegador.
+      </p>
+      <p>
+        Cinza e binarização mandam a linha inteira ao Tesseract. Por caractere
+        separa os componentes, lê um a um e corrige trocas como O e 0 pela
+        posição, como no programa Python. Cada número é a confiança do
+        Tesseract.
+      </p>
+      <button onclick="this.closest('dialog').close()">Fechar</button>
+    </dialog>
     <script src="./app.js" defer></script>
   </body>
 </html>

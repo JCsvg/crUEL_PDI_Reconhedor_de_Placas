@@ -1,1 +1,1 @@
-{"name":"placas-lab","private":true,"type":"module","scripts":{"test":"node --test","build":"node build.mjs"},"dependencies":{"@fontsource/overpass":"^5.3.1","@fontsource/overpass-mono":"^5.3.1","@tesseract.js-data/eng":"^1.0.0","esbuild":"^0.28.2","tesseract.js":"^6.0.1"}}
+{"name":"placas-lab","private":true,"type":"module","scripts":{"test":"node --test","build":"node build.mjs"},"dependencies":{"@fontsource/source-sans-3":"^5.3.2","@tesseract.js-data/eng":"^1.0.0","esbuild":"^0.28.2","tesseract.js":"^6.0.1"}}

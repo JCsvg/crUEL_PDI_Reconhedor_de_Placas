@@ -1,264 +1,362 @@
-/* Sinalização viária: asfalto, concreto, amarelo de faixa, azul de placa.
-   Overpass descende do alfabeto das placas de rodovia. */
+/* Editor de imagem: menus, ferramentas, documento ao centro e camadas. */
 @font-face {
-  font-family: Overpass;
-  src: url(overpass-latin-400-normal.woff2);
+  font-family: "Source Sans 3";
+  src: url(source-sans-3-latin-400-normal.woff2);
   font-weight: 400;
 }
 @font-face {
-  font-family: Overpass;
-  src: url(overpass-latin-700-normal.woff2);
-  font-weight: 700;
+  font-family: "Source Sans 3";
+  src: url(source-sans-3-latin-600-normal.woff2);
+  font-weight: 600;
 }
 @font-face {
-  font-family: Overpass;
-  src: url(overpass-latin-900-normal.woff2);
-  font-weight: 900;
-}
-@font-face {
-  font-family: "Overpass Mono";
-  src: url(overpass-mono-latin-700-normal.woff2);
+  font-family: "Source Sans 3";
+  src: url(source-sans-3-latin-700-normal.woff2);
   font-weight: 700;
 }
 :root {
-  --asfalto: #2a2d31;
-  --concreto: #d8d6ce;
-  --faixa: #f6bd00;
-  --azul: #00358f;
-  --verde: #00603a;
-  --tinta: #16181b;
+  --ch: #e9e9ea;
+  --p: #f7f7f8;
+  --cv: #c4c5c8;
+  --tx: #1c1d20;
+  --ln: #c9cacd;
+  --hl: #d5e6ff;
+  color-scheme: light;
+}
+:root[data-t="dark"] {
+  --ch: #2b2c2f;
+  --p: #343538;
+  --cv: #171819;
+  --tx: #e4e5e7;
+  --ln: #1d1e20;
+  --hl: #3d5a85;
+  color-scheme: dark;
 }
 * {
   box-sizing: border-box;
+  margin: 0;
+}
+[hidden] {
+  display: none !important;
 }
 body {
-  margin: 0;
-  background: var(--concreto);
-  color: var(--tinta);
-  font: 16px/1.5 Overpass, sans-serif;
-}
-header,
-main {
-  width: min(100% - 28px, 1160px);
-  margin: auto;
-}
-header {
+  background: var(--cv);
+  color: var(--tx);
+  font: 13px/1.4 "Source Sans 3", sans-serif;
+  height: 100dvh;
   display: grid;
-  grid-template-columns: auto 1fr;
-  gap: 32px;
-  align-items: center;
-  padding: 26px 0;
-}
-.placa {
-  background: #fff;
-  border: 4px solid var(--tinta);
-  border-radius: 12px;
-  overflow: hidden;
-  text-align: center;
-}
-.placa span {
-  display: block;
-  background: var(--azul);
-  color: #fff;
-  font-size: 13px;
-  font-weight: 700;
-  padding: 3px 20px 1px;
-}
-h1 {
-  margin: 0;
-  padding: 6px 22px 0;
-  font: 900 46px/1.25 Overpass, sans-serif;
-  letter-spacing: 3px;
-  white-space: nowrap;
-}
-header p {
-  margin: 0;
-  max-width: 62ch;
-}
-h2 {
-  font-size: 22px;
-  font-weight: 900;
-  margin: 24px 0 8px;
-  line-height: 1.2;
+  grid-template: auto auto minmax(0, 1fr) auto / 44px minmax(0, 1fr) 300px;
 }
 button,
-.button,
-input {
-  font: 700 15px Overpass, sans-serif;
+input,
+select {
+  font: inherit;
+  color: inherit;
 }
 button,
-.button {
-  background: #fff;
-  color: var(--tinta);
-  border: 2px solid var(--tinta);
-  border-radius: 3px;
-  padding: 8px 14px 6px;
-  box-shadow: 0 3px 0 var(--tinta);
+summary {
   cursor: pointer;
 }
-button:active,
-.button:active {
-  transform: translateY(3px);
-  box-shadow: none;
-}
-button.go {
-  background: var(--faixa);
-  font-size: 18px;
-  padding: 11px 24px 9px;
+button {
+  background: var(--p);
+  border: 1px solid var(--ln);
+  border-radius: 4px;
+  padding: 3px 10px;
 }
 button:disabled {
   opacity: 0.5;
   cursor: progress;
 }
-:focus-visible,
-.button:focus-within {
-  outline: 3px solid #1671ff;
-  outline-offset: 3px;
+body.busy {
+  cursor: progress;
+}
+:focus-visible {
+  outline: 2px solid #1671ff;
+  outline-offset: 1px;
+}
+.menu,
+.options,
+footer {
+  grid-column: 1 / -1;
+  background: var(--ch);
+  border-bottom: 1px solid var(--ln);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 18px;
+  padding: 3px 12px;
+  min-height: 30px;
+}
+.options {
+  min-height: 36px;
+}
+footer {
+  min-height: 24px;
+  border-top: 1px solid var(--ln);
+  border-bottom: 0;
+}
+h1 {
+  font-size: 13px;
+  font-weight: 700;
+}
+.menu button,
+.menu summary {
+  background: none;
+  border: 0;
+  padding: 3px 0;
+  list-style: none;
+}
+.menu details {
+  position: relative;
+}
+.menu details > div {
+  position: absolute;
+  z-index: 5;
+  top: 100%;
+  left: -8px;
+  min-width: 210px;
+  background: var(--p);
+  border: 1px solid var(--ln);
+  box-shadow: 0 6px 18px #0004;
+  padding: 4px 0;
+}
+.menu details > div button {
+  display: block;
+  width: 100%;
+  text-align: left;
+  padding: 5px 12px;
+}
+.menu details > div button:hover {
+  background: var(--hl);
+}
+#theme {
+  margin-left: auto;
 }
 #file {
   position: absolute;
   opacity: 0;
   width: 1px;
   height: 1px;
+  pointer-events: none;
 }
-.row {
+select {
+  background: var(--p);
+  border: 1px solid var(--ln);
+  border-radius: 4px;
+}
+.tools {
+  background: var(--ch);
   display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding-top: 10px;
 }
-.patio {
-  display: grid;
-  grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
-  align-items: start;
-  gap: 22px;
+.tools button {
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  font-size: 17px;
+  background: none;
+  border: 0;
 }
-.camera {
-  background: var(--asfalto);
-  color: #fff;
-  padding: 22px;
-  border-top: 8px solid var(--faixa);
+.tools button[aria-pressed="true"] {
+  background: var(--hl);
 }
-.camera button,
-.camera .button {
-  box-shadow: 0 3px 0 #000;
+main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
 }
-canvas,
-video {
+.tabs {
+  display: flex;
+  background: var(--ch);
+}
+.tabs button {
+  border: 0;
+  border-right: 1px solid var(--ln);
+  border-radius: 0;
+  background: none;
+  padding: 5px 16px;
+  max-width: 40%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.tabs button[aria-current] {
+  background: var(--cv);
+  font-weight: 600;
+}
+#view {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 20px;
+}
+#frame {
+  --zoom: 1;
+  position: relative;
+  margin: auto;
+  width: calc(min(100%, 720px) * var(--zoom));
+  flex: none;
+  box-shadow: 0 0 0 1px #0004;
+  touch-action: none;
+}
+#frame[data-tool="move"] {
+  cursor: move;
+}
+#frame[data-tool="draw"] {
+  cursor: crosshair;
+}
+#frame[data-tool="pan"] {
+  cursor: grab;
+}
+#raw {
   display: block;
   width: 100%;
 }
-video {
-  margin: 14px 0 10px;
+#sel {
+  position: absolute;
+  outline: 2px dashed #31e06b;
+  outline-offset: 4px;
+  pointer-events: none;
 }
-/* cantoneiras de mira da câmera */
-.visor {
-  margin: 20px 0;
-  padding: 12px;
-  --c: linear-gradient(var(--faixa) 0 0);
-  background:
-    var(--c) left top / 34px 4px,
-    var(--c) left top / 4px 34px,
-    var(--c) right top / 34px 4px,
-    var(--c) right top / 4px 34px,
-    var(--c) left bottom / 34px 4px,
-    var(--c) left bottom / 4px 34px,
-    var(--c) right bottom / 34px 4px,
-    var(--c) right bottom / 4px 34px;
-  background-repeat: no-repeat;
+#sel b {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: -6px;
+  background: #31e06b;
+  color: #000;
+  padding: 0 8px;
+}
+video {
+  width: min(100%, 720px);
+  margin: auto;
+}
+#shot {
+  align-self: center;
+}
+aside {
+  background: var(--p);
+  border-left: 1px solid var(--ln);
+  overflow-y: auto;
+  min-height: 0;
+}
+h2 {
+  background: var(--ch);
+  font-size: 13px;
+  font-weight: 700;
+  padding: 6px 12px;
+  border-bottom: 1px solid var(--ln);
+}
+.ly {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  width: 100%;
+  text-align: left;
+  border: 0;
+  border-bottom: 1px solid var(--ln);
+  border-radius: 0;
+  background: none;
+  padding: 6px 12px;
+}
+.ly::before {
+  content: "\1F441";
+  opacity: 0.2;
+}
+.ly[aria-pressed="true"] {
+  background: var(--hl);
+}
+.ly[aria-pressed="true"]::before {
+  opacity: 1;
+}
+.ly canvas {
+  width: 88px;
+  height: auto;
 }
 .tune {
+  padding: 8px 12px;
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
-  gap: 12px 18px;
-  font-size: 14px;
+  gap: 4px;
 }
 .tune input {
   display: block;
   width: 100%;
-  accent-color: var(--faixa);
 }
-.camera h2 {
-  border-top: 4px dashed #ffffff55;
-  padding-top: 18px;
-}
-#steps {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 14px;
-  font-size: 14px;
-  margin-bottom: 20px;
-}
-#steps div {
-  min-width: 0;
-}
-/* cupom de estacionamento */
-.cupom {
-  background: #fffef8;
-  padding: 2px 20px 30px;
-  --dente: conic-gradient(
-      from -45deg at bottom,
-      #0000,
-      #000 1deg 89deg,
-      #0000 90deg
-    )
-    bottom / 18px 9px repeat-x;
-  -webkit-mask:
-    var(--dente),
-    linear-gradient(#000 0 0) top / 100% calc(100% - 9px) no-repeat;
-  mask:
-    var(--dente),
-    linear-gradient(#000 0 0) top / 100% calc(100% - 9px) no-repeat;
-}
-.cupom p {
-  font-size: 14px;
-}
-.cupom label {
-  display: block;
-  font-weight: 700;
-  border-top: 2px dashed var(--tinta);
-  padding-top: 14px;
+.result {
+  padding: 12px;
 }
 #plate {
-  display: block;
   width: 100%;
-  margin: 6px 0 14px;
-  padding: 16px 8px 8px;
-  text-align: center;
+  border: 0;
+  border-bottom: 1px solid var(--ln);
+  background: none;
   text-transform: uppercase;
-  font: 700 30px "Overpass Mono", monospace;
-  letter-spacing: 5px;
-  border: 3px solid var(--tinta);
-  border-top: 14px solid var(--azul);
-  border-radius: 9px;
+  font: 700 34px "Courier New", monospace;
 }
 #plate::placeholder {
-  color: #7b7d80;
+  opacity: 0.3;
 }
 #results p {
-  margin: 12px 0 2px;
-  font-weight: 700;
+  margin-top: 8px;
+  font-weight: 600;
 }
 #results span {
   display: inline-grid;
-  margin: 0 7px 6px 0;
+  margin: 0 7px 4px 0;
   text-align: center;
-  font: 700 22px "Overpass Mono", monospace;
+  font: 700 18px "Courier New", monospace;
 }
 small {
-  font: 12px Overpass, sans-serif;
-  color: var(--verde);
+  font: 11px "Source Sans 3", sans-serif;
 }
 small.low {
-  color: #a53000;
+  color: #d4480c;
   font-weight: 700;
+}
+#confirm {
+  margin-top: 10px;
+  width: 100%;
+  padding: 6px;
+}
+dialog {
+  margin: auto;
+  width: min(720px, calc(100vw - 24px));
+  max-height: 90dvh;
+  background: var(--p);
+  color: var(--tx);
+  border: 1px solid var(--ln);
+  padding: 0 14px 14px;
+}
+dialog::backdrop {
+  background: #0007;
+}
+dialog h2 {
+  margin: 0 -14px 10px;
+}
+dialog h2 ~ h2 {
+  margin-top: 16px;
+}
+dialog p {
+  margin-bottom: 10px;
+  max-width: 75ch;
+}
+dialog button {
+  margin-top: 8px;
+  padding: 5px 14px;
 }
 .road {
   position: relative;
   height: 96px;
   margin: 20px 0 10px;
   overflow: hidden;
-  background: var(--asfalto);
-  border-bottom: 10px solid var(--faixa);
+  background: #2a2d31;
+  border-bottom: 10px solid #f6bd00;
 }
 #post {
   position: absolute;
@@ -266,7 +364,7 @@ small.low {
   bottom: 0;
   width: 18px;
   height: 46px;
-  background: var(--faixa);
+  background: #f6bd00;
 }
 #arm {
   position: absolute;
@@ -341,23 +439,10 @@ small.low {
   }
 }
 #history {
-  font: 700 13px "Overpass Mono", monospace;
   max-height: 200px;
   overflow: auto;
-  padding-left: 30px;
-}
-/* placa indicativa de rodovia */
-.painel {
-  margin-top: 28px;
-  padding: 4px 26px 26px;
-  background: var(--verde);
-  color: #fff;
-  border: 4px solid #fff;
-  outline: 4px solid var(--verde);
-  border-radius: 8px;
-}
-.painel p {
-  max-width: 70ch;
+  padding-left: 24px;
+  margin-top: 6px;
 }
 .scroll {
   overflow-x: auto;
@@ -365,69 +450,54 @@ small.low {
 table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 15px;
 }
 th,
 td {
   text-align: left;
-  padding: 8px 10px 6px 0;
-  border-bottom: 2px solid #ffffff66;
-  white-space: nowrap;
-}
-.python {
-  padding: 14px 0 40px;
+  padding: 6px 10px 6px 0;
+  border-bottom: 1px solid var(--ln);
 }
 dl {
   display: flex;
   flex-wrap: wrap;
-  gap: 14px 44px;
-  margin: 0;
+  gap: 10px 32px;
+  margin-bottom: 10px;
 }
 dl div {
   display: flex;
   flex-direction: column-reverse;
 }
 dd {
-  margin: 0;
-  font: 900 44px/1.1 Overpass, sans-serif;
-}
-.python p {
-  max-width: 70ch;
-}
-a {
-  color: var(--azul);
+  font-size: 28px;
   font-weight: 700;
 }
-[hidden] {
-  display: none !important;
+a {
+  color: inherit;
 }
-@media (max-width: 820px) {
-  header,
-  .patio {
+@media (max-width: 800px) {
+  body {
     display: block;
+    height: auto;
   }
-  header p {
-    margin-top: 18px;
+  .menu,
+  .options {
+    gap: 4px 12px;
   }
-  h1 {
-    font-size: 30px;
-    letter-spacing: 1px;
-    padding-inline: 8px;
+  #theme {
+    margin-left: 0;
   }
-  .camera {
-    padding: 14px;
+  .tools {
+    flex-direction: row;
+    justify-content: center;
+    padding-block: 4px;
   }
-  .cupom {
-    margin-top: 22px;
+  #view {
+    padding: 12px;
+    min-height: 240px;
   }
-  .painel {
-    padding-inline: 12px;
-  }
-  th,
-  td {
-    font-size: 13px;
-    padding-right: 6px;
-    white-space: normal;
+  aside {
+    border-left: 0;
+    overflow: visible;
   }
 }
 @media (prefers-reduced-motion: reduce) {

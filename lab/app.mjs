@@ -16,19 +16,38 @@ function canvas(c = document.createElement("canvas")) {
   return c.getContext("2d", { willReadFrequently: true });
 }
 const source = canvas(),
-  raw = canvas($("raw"));
-const views = [
-  "Cinza",
+  raw = canvas(),
+  // documento aberto no editor e o que aparece na tela
+  scene = document.createElement("canvas"),
+  sceneCtx = scene.getContext("2d", { willReadFrequently: true }),
+  stage = $("raw"),
+  stageCtx = stage.getContext("2d");
+const LAYERS = [
+  "Original",
+  "Tons de cinza",
   "Bordas (Sobel)",
   "Binarização",
-  "Segmentação vertical",
-].map((t) => {
+  "Segmentação",
+];
+let layer = 0;
+const layers = LAYERS.map((t, i) => {
   const c = canvas(),
-    div = document.createElement("div");
-  div.append(t, c.canvas);
-  $("steps").append(div);
+    b = document.createElement("button");
+  b.type = "button";
+  b.className = "ly";
+  b.append(c.canvas, t);
+  b.onclick = () => pickLayer(i);
+  $("steps").append(b);
   return c;
 });
+const views = layers.slice(1);
+function pickLayer(i) {
+  layer = i;
+  $("steps")
+    .querySelectorAll("button")
+    .forEach((b, j) => b.setAttribute("aria-pressed", j === i));
+  paintStage();
+}
 const examples = [
   "ABC1D23",
   "XYZ9876",
@@ -55,11 +74,69 @@ function draw(ctx, text) {
   ctx.textAlign = "center";
   ctx.fillText(text, w / 2, 111);
 }
+const PLATE = { x: 440, y: 540, w, h };
+let crop = { ...PLATE },
+  zoom = 1;
+function car(text) {
+  scene.width = 1440;
+  scene.height = 920;
+  const c = sceneCtx,
+    box = (color, x, y, bw, bh, r = 0) => {
+      c.fillStyle = color;
+      c.beginPath();
+      c.roundRect(x, y, bw, bh, r);
+      c.fill();
+    };
+  box("#7d8794", 0, 0, 1440, 506);
+  box("#4a4e54", 0, 506, 1440, 414);
+  box("#8f1d22", 180, 180, 1080, 580, [180, 180, 60, 60]);
+  box("#1c2733", 340, 228, 760, 180, [100, 100, 16, 16]);
+  box("#f3e9b8", 215, 500, 180, 76, 16);
+  box("#f3e9b8", 1045, 500, 180, 76, 16);
+  box("#1d4ea8", PLATE.x, PLATE.y - 34, w, 34);
+  const plate = canvas();
+  draw(plate, text);
+  c.drawImage(plate.canvas, PLATE.x, PLATE.y);
+}
+// maior área com a proporção da linha de caracteres, no centro
+function center() {
+  const cw = Math.min(scene.width, (scene.height * w) / h),
+    ch = (cw * h) / w;
+  crop = { x: (scene.width - cw) / 2, y: (scene.height - ch) / 2, w: cw, h: ch };
+}
+function cut() {
+  source.fillStyle = "#fff";
+  source.fillRect(0, 0, w, h);
+  source.drawImage(scene, crop.x, crop.y, crop.w, crop.h, 0, 0, w, h);
+  render();
+}
+const name = (i) => "sintetica-" + String(i + 1).padStart(2, "0") + ".png";
+function tabs(open) {
+  $("tabFile").textContent = open;
+  $("sample").textContent = name((index + 1) % examples.length);
+}
 function sample() {
   stop();
   truth = examples[index];
-  draw(source, truth);
-  render();
+  car(truth);
+  crop = { ...PLATE };
+  tabs(name(index));
+  cut();
+}
+function paintStage() {
+  if (stage.width !== scene.width || stage.height !== scene.height) {
+    stage.width = scene.width;
+    stage.height = scene.height;
+  }
+  stageCtx.drawImage(scene, 0, 0);
+  stageCtx.drawImage(layers[layer].canvas, crop.x, crop.y, crop.w, crop.h);
+  const sel = $("sel").style;
+  sel.left = (100 * crop.x) / scene.width + "%";
+  sel.top = (100 * crop.y) / scene.height + "%";
+  sel.width = (100 * crop.w) / scene.width + "%";
+  sel.height = (100 * crop.h) / scene.height + "%";
+  for (const k of ["x", "y", "w", "h"])
+    $("crop-" + k).textContent = Math.round(crop[k]);
 }
 function render() {
   latest = [];
@@ -87,6 +164,7 @@ function render() {
     raw.lineTo(x - 8, y + 20);
     raw.stroke();
   }
+  layers[0].drawImage(raw.canvas, 0, 0);
   const data = raw.getImageData(0, 0, w, h);
   const { gray, mask, edge } = processar(
     data.data,
@@ -104,6 +182,10 @@ function render() {
   seg.lineWidth = 3;
   chars = segmentar(mask, w, h);
   for (const c of chars) seg.strokeRect(c.x, c.y, c.w, c.h);
+  $("count").textContent = chars.length + " de 7 caracteres segmentados";
+  for (const range of document.querySelectorAll("[type=range]"))
+    range.previousElementSibling.textContent = range.value;
+  paintStage();
 }
 // Um caractere por imagem, com margem. O Python usa 64 px de altura; aqui o
 // Tesseract.js acertou mais com 32 px nas placas sintéticas.
@@ -145,27 +227,22 @@ function stop() {
   video.hidden = true;
   video.controls = false;
   $("shot").hidden = true;
+  $("frame").hidden = false;
 }
 async function show() {
   video.hidden = false;
+  $("frame").hidden = true;
+  $("tabFile").textContent = "câmera";
   $("shot").hidden = false;
   await video.play();
 }
 function capture(img, x, y) {
-  const width = Math.min(x, (y * w) / h),
-    height = (width * h) / w;
-  source.drawImage(
-    img,
-    (x - width) / 2,
-    (y - height) / 2,
-    width,
-    height,
-    0,
-    0,
-    w,
-    h,
-  );
-  render();
+  const k = Math.min(1, 2400 / Math.max(x, y));
+  scene.width = Math.round(x * k);
+  scene.height = Math.round(y * k);
+  sceneCtx.drawImage(img, 0, 0, scene.width, scene.height);
+  center();
+  cut();
 }
 $("file").onchange = async (e) => {
   const file = e.target.files[0];
@@ -180,6 +257,7 @@ $("file").onchange = async (e) => {
     } else {
       const img = await createImageBitmap(file);
       capture(img, img.width, img.height);
+      tabs(file.name);
       img.close();
     }
   } catch {
@@ -210,8 +288,8 @@ $("cam").onclick = async () => {
 // Vídeo sintético: a placa se aproxima da câmera em um ciclo de 4 s.
 $("clip").onclick = async () => {
   stop();
-  const scene = canvas().canvas,
-    ctx = scene.getContext("2d"),
+  const road = canvas().canvas,
+    ctx = road.getContext("2d"),
     plate = canvas().canvas;
   truth = examples[index];
   draw(plate.getContext("2d"), truth);
@@ -223,13 +301,15 @@ $("clip").onclick = async () => {
     demo = requestAnimationFrame(frame);
   };
   frame(0);
-  video.srcObject = scene.captureStream(30);
+  video.srcObject = road.captureStream(30);
   await show();
+  $("tabFile").textContent = "video-sintetico";
 };
 $("shot").onclick = () => {
   if (!video.videoWidth) return;
   capture(video, video.videoWidth, video.videoHeight);
   stop();
+  tabs("quadro.png");
 };
 const METHODS = ["Cinza", "Binarização", "Por caractere"];
 const clean = (t) => t.replace(/[^A-Z0-9]/g, "");
@@ -302,6 +382,7 @@ async function compare() {
 }
 const mean = (a) => a.reduce((n, x) => n + x.confidence, 0) / a.length;
 function busy(on) {
+  document.body.classList.toggle("busy", on);
   for (const id of ["read", "bench"]) $(id).disabled = on;
 }
 $("read").onclick = async () => {
@@ -330,7 +411,8 @@ $("read").onclick = async () => {
         $("results").append(cell);
       }
     }
-    const best = reads
+    const chosen = reads.find((r) => r.name === $("method").value);
+    const best = chosen ?? reads
       .slice()
       .sort(
         (a, b) =>
@@ -449,6 +531,7 @@ $("confirm").onclick = () => {
     $("plate").value = "";
     $("status").textContent = action + " registrada.";
     refresh();
+    $("gate").showModal();
   } catch (e) {
     $("status").textContent = e.message;
   }
@@ -459,4 +542,110 @@ $("clear").onclick = () => {
   $("history").replaceChildren();
   refresh();
 };
+// ferramentas do editor
+let tool = "move",
+  drag;
+for (const b of document.querySelectorAll("[data-tool]"))
+  b.onclick = () => {
+    tool = b.dataset.tool;
+    for (const other of document.querySelectorAll("[data-tool]"))
+      other.setAttribute("aria-pressed", other === b);
+    $("frame").dataset.tool = tool;
+  };
+function point(e) {
+  const r = stage.getBoundingClientRect();
+  return {
+    x: ((e.clientX - r.left) / r.width) * scene.width,
+    y: ((e.clientY - r.top) / r.height) * scene.height,
+  };
+}
+const clamp = (v, max) => Math.min(Math.max(v, 0), max);
+$("frame").onpointerdown = (e) => {
+  const p = point(e);
+  drag = {
+    ...p,
+    crop: { ...crop },
+    cx: e.clientX,
+    cy: e.clientY,
+    left: $("view").scrollLeft,
+    top: $("view").scrollTop,
+  };
+  e.currentTarget.setPointerCapture(e.pointerId);
+};
+$("frame").onpointermove = (e) => {
+  if (!drag) return;
+  const p = point(e);
+  if (tool === "pan") {
+    $("view").scrollLeft = drag.left - (e.clientX - drag.cx);
+    $("view").scrollTop = drag.top - (e.clientY - drag.cy);
+    return;
+  }
+  if (tool === "move") {
+    crop.x = clamp(drag.crop.x + p.x - drag.x, scene.width - crop.w);
+    crop.y = clamp(drag.crop.y + p.y - drag.y, scene.height - crop.h);
+  } else {
+    const cw = Math.min(
+      Math.abs(p.x - drag.x),
+      scene.width,
+      (scene.height * w) / h,
+    );
+    if (cw < 40) return;
+    const ch = (cw * h) / w;
+    crop = {
+      x: clamp(Math.min(drag.x, p.x), scene.width - cw),
+      y: clamp(Math.min(drag.y, p.y), scene.height - ch),
+      w: cw,
+      h: ch,
+    };
+  }
+  truth = null;
+  cut();
+};
+$("frame").onpointerup = $("frame").onpointercancel = () => (drag = null);
+function setZoom(value) {
+  zoom = value;
+  $("frame").style.setProperty("--zoom", zoom);
+  $("zoom").textContent = "Zoom " + zoom * 100 + "%";
+}
+$("zoomTool").onclick = () => setZoom(zoom === 4 ? 1 : zoom * 2);
+$("editTool").onclick = () => $("plate").focus();
+function resetTune() {
+  for (const range of document.querySelectorAll("[type=range]"))
+    range.value = range.defaultValue;
+  render();
+}
+$("tuneTool").onclick = $("resetTune").onclick = resetTune;
+$("recenter").onclick = () => {
+  if (truth) crop = { ...PLATE };
+  else center();
+  cut();
+};
+$("tabFile").onclick = () => sample();
+$("tabCam").onclick = () => $("cam").click();
+$("openFile").onclick = () => $("file").click();
+$("next").onclick = () => $("sample").click();
+document.querySelectorAll("[data-layer]").forEach(
+  (b) => (b.onclick = () => pickLayer(+b.dataset.layer)),
+);
+document.querySelectorAll("[data-dialog]").forEach(
+  (b) => (b.onclick = () => $(b.dataset.dialog).showModal()),
+);
+// um menu aberto por vez; escolher um item ou clicar fora fecha
+const menus = [...document.querySelectorAll(".menu details")];
+document.addEventListener("click", (e) => {
+  for (const menu of menus)
+    if (!menu.contains(e.target) || e.target.closest("button"))
+      menu.open = false;
+});
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") for (const menu of menus) menu.open = false;
+});
+$("theme").onclick = () => {
+  const root = document.documentElement;
+  root.dataset.t = root.dataset.t === "dark" ? "light" : "dark";
+  try {
+    localStorage.setItem("placas-theme", root.dataset.t);
+  } catch {}
+};
+pickLayer(0);
 sample();

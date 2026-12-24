@@ -14,16 +14,11 @@ for (const [from, to] of [
     "tesseract.js-core/tesseract-core" + v + "-lstm.wasm.js",
     "tesseract-core" + v + "-lstm.wasm.js",
   ]),
-  ...[
-    ["overpass", 400],
-    ["overpass", 700],
-    ["overpass", 900],
-    ["overpass-mono", 700],
-  ].map(([family, weight]) => {
-    const file = family + "-latin-" + weight + "-normal.woff2";
-    return ["@fontsource/" + family + "/files/" + file, file];
+  ...[400, 600, 700].map((weight) => {
+    const file = "source-sans-3-latin-" + weight + "-normal.woff2";
+    return ["@fontsource/source-sans-3/files/" + file, file];
   }),
-  ["@fontsource/overpass/LICENSE", "LICENSE-overpass.txt"],
+  ["@fontsource/source-sans-3/LICENSE", "LICENSE-source-sans.txt"],
 ])
   await copyFile("node_modules/" + from, "dist/" + to);
 await build({
