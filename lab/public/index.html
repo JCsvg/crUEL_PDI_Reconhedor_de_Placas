@@ -22,7 +22,7 @@
       <details>
         <summary>Arquivo</summary>
         <div>
-          <button data-dialog="gallery">Fotos do projeto (44)</button>
+          <button data-dialog="gallery">Fotos do projeto (41)</button>
           <button id="next">Próxima foto</button>
           <button id="openFile">Abrir imagem ou vídeo</button>
           <button data-dialog="about">Sobre</button>
@@ -85,7 +85,7 @@
       <nav class="tabs" aria-label="Documentos">
         <button id="tabFile" aria-current="page"></button>
         <button id="sample">próxima</button>
-        <button data-dialog="gallery">44 fotos</button>
+        <button data-dialog="gallery">41 fotos</button>
         <button id="tabCam">câmera</button>
       </nav>
       <div id="view">
@@ -139,14 +139,14 @@
     <dialog id="tests">
       <h2>Comparação de algoritmos</h2>
       <p>
-        Lê as 44 fotos do projeto, no recorte anotado à mão, pelos três métodos
+        Lê as 41 fotos do projeto, no recorte anotado à mão, pelos três métodos
         com os controles atuais. Caracteres é a fração das posições certas.
         Precisão é a fração certa entre os caracteres lidos. Automática é a
         leitura que vai para o campo da placa.
       </p>
       <button id="bench">Rodar bateria</button>
       <p id="benchStatus" role="status"></p>
-      <h3>As 44 fotos</h3>
+      <h3>As 41 fotos</h3>
       <div id="benchTable" class="scroll"></div>
       <h3>Placas antigas</h3>
       <div id="benchOld" class="scroll"></div>
@@ -159,14 +159,14 @@
       <div id="metrics" class="scroll"></div>
       <h2>Resultados do projeto em Python</h2>
       <dl>
-        <div><dt>fotos avaliadas</dt><dd>44</dd></div>
-        <div><dt>placas localizadas</dt><dd>27</dd></div>
-        <div><dt>leituras exatas</dt><dd>17</dd></div>
-        <div><dt>das placas completas</dt><dd>38,6%</dd></div>
+        <div><dt>fotos avaliadas</dt><dd>41</dd></div>
+        <div><dt>placas localizadas</dt><dd>24</dd></div>
+        <div><dt>leituras exatas</dt><dd>15</dd></div>
+        <div><dt>das placas completas</dt><dd>36,6%</dd></div>
       </dl>
       <p>
-        Precisão de localização de 61,4% (IoU a partir de 0,5), IoU médio de
-        0,510 e 52,6% de acerto por caractere. O programa Python localiza a
+        Precisão de localização de 58,5% (IoU a partir de 0,5), IoU médio de
+        0,499 e 51,6% de acerto por caractere. O programa Python localiza a
         placa no veículo e esta página parte do recorte anotado à mão, por isso
         os números não se comparam.
         <a href="https://github.com/JCsvg/crUEL_PDI_Reconhedor_de_Placas">Código no GitHub</a>
@@ -177,9 +177,9 @@
       <h2>Fotos do projeto</h2>
       <p>Reunidas de datasets públicos. O texto embaixo é a placa real.</p>
       <div id="photos">
-        <h3>Antigas (22)</h3>
+        <h3>Antigas (21)</h3>
         <div id="photosOld" class="grid"></div>
-        <h3>Mercosul (22)</h3>
+        <h3>Mercosul (20)</h3>
         <div id="photosNew" class="grid"></div>
       </div>
       <button onclick="this.closest('dialog').close()">Fechar</button>
@@ -188,7 +188,7 @@
       <h2>Sobre</h2>
       <p>
         Uma cancela de estacionamento que você pode sabotar: escureça, desfoque
-        e faça chover para ver quando a leitura falha. Os exemplos são as 44
+        e faça chover para ver quando a leitura falha. Os exemplos são as 41
         fotos do projeto, reunidas de datasets públicos, com o recorte anotado à
         mão e a placa real ao lado da lida. Ao abrir foto, vídeo ou câmera,
         enquadre a placa. A imagem não sai do navegador.

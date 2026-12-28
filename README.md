@@ -1,6 +1,6 @@
 # Reconhecedor de Placas Veiculares (ALPR)
 
-Trabalho final de Processamento de Imagens da UEL. O programa localiza a placa na foto, separa os caracteres e usa o Tesseract para lê-los. Em 44 imagens, localizou 27 placas e acertou a leitura completa de 17.
+Trabalho final de Processamento de Imagens da UEL. O programa localiza a placa na foto, separa os caracteres e usa o Tesseract para lê-los. Nas 41 imagens do repositório, localizou 24 placas e acertou a leitura completa de 15.
 
 | Placa localizada | Etapas do processamento |
 | :---: | :---: |
@@ -10,23 +10,23 @@ Trabalho final de Processamento de Imagens da UEL. O programa localiza a placa n
 
 [Abrir o leitor de placas](https://jcsvg.github.io/crUEL_PDI_Reconhedor_de_Placas/)
 
-A página em `lab/` é uma versão web feita para experimentar as etapas. Os exemplos são as 44 fotos de `dataset/images/` (reunidas de datasets públicos), com o recorte de `dataset/anotacoes.csv`. O Tesseract.js roda no navegador, sem enviar imagens.
+A página em `lab/` é uma versão web feita para experimentar as etapas. Os exemplos são as 41 fotos de `dataset/images/` (reunidas de datasets públicos), com o recorte de `dataset/anotacoes.csv`. O Tesseract.js roda no navegador, sem enviar imagens.
 
 - Mostra cinza, bordas (Sobel), binarização e segmentação enquanto você muda brilho, desfoque, chuva, sombra e limiar.
 - Abre as fotos do projeto (ou imagem, vídeo e câmera) num recorte móvel da placa (não localiza a placa no veículo) e mostra a placa real ao lado da lida.
 - Compara três leituras, com correção por posição como no código Python: linha em cinza, linha binarizada e caractere a caractere. O limiar é o de Otsu enquanto o controle não é mexido.
-- Roda uma bateria nas 44 fotos e mostra placas exatas, acerto por caractere, precisão, tempo e o resultado de cada foto.
+- Roda uma bateria nas 41 fotos e mostra placas exatas, acerto por caractere, precisão, tempo e o resultado de cada foto.
 - Tem uma cancela com histórico de entradas e saídas e correção manual da leitura.
 
-Leitura automática nas 44 fotos, com os controles no padrão (2026-12-28, Chromium):
+Leitura automática nas 41 fotos, com os controles no padrão (2026-12-28, Chromium):
 
 | Grupo | Placas exatas | Acerto por caractere |
 |---|---|---|
-| Todas | 26 de 44 | 82,1% |
-| Antigas | 17 de 22 | 90,9% |
-| Mercosul | 9 de 22 | 73,4% |
+| Todas | 24 de 41 | 81,5% |
+| Antigas | 16 de 21 | 90,5% |
+| Mercosul | 8 de 20 | 72,1% |
 
-O preparo e a ordem da escolha automática foram definidos medindo nessas mesmas 44 fotos, então em fotos novas o acerto tende a ser menor.
+O preparo e a ordem da escolha automática foram definidos medindo nessas fotos (quando eram 44), então em fotos novas o acerto tende a ser menor.
 
 Para rodar localmente, com Node 22:
 
@@ -61,14 +61,16 @@ python3 -m http.server -d dist 8000
 
 Todos os parâmetros calibráveis ficam em `src/config.py`.
 
-## Resultados (44 imagens)
+## Resultados (41 imagens)
+
+O trabalho foi entregue com 44 imagens e o relatório se refere a elas. Três saíram do repositório em 2026-12-28; a tabela traz os mesmos resultados por imagem nas 41 que ficaram.
 
 | Métrica | Valor |
 |---|---|
-| Precisão de detecção (IoU ≥ 0,5) | **61,4%** (27/44) |
-| IoU médio | **0,510** |
-| Acurácia por caractere | **52,6%** |
-| Acurácia geral (placa exata) | **38,6%** (17/44) |
+| Precisão de detecção (IoU ≥ 0,5) | **58,5%** (24/41) |
+| IoU médio | **0,499** |
+| Acurácia por caractere | **51,6%** |
+| Acurácia geral (placa exata) | **36,6%** (15/41) |
 
 [Relatório da disciplina 1COP034](docs/relatorio/relatorio.pdf)
 
@@ -87,7 +89,7 @@ Todos os parâmetros calibráveis ficam em `src/config.py`.
 │   ├── main.py          # ponto de entrada
 │   └── output/          # imagens de depuração (recriadas a cada execução)
 ├── dataset/
-│   ├── images/          # 44 imagens (22 Antigas, 22 Mercosul)
+│   ├── images/          # 41 imagens (21 Antigas, 20 Mercosul)
 │   ├── anotacoes.csv    # bounding boxes + texto verdadeiro
 │   └── placas.csv       # resultado por imagem (gerado pelo main.py)
 ├── tests/               # testes unitários (pytest)

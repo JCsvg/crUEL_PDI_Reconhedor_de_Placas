@@ -86,12 +86,12 @@ test("escolha automática prefere formato de placa, depois 7 posições", () => 
   assert.equal(escolher([l("AB"), l("1234567")]).value, "1234567");
   assert.equal(escolher([l("AB"), l("")]).value, "AB");
 });
-test("as 44 anotações apontam para fotos que existem, com o texto no nome", () => {
+test("as 41 anotações apontam para fotos que existem, com o texto no nome", () => {
   const fotos = lerAnotacoes(
     readFileSync(new URL("../dataset/anotacoes.csv", import.meta.url), "utf8"),
   );
-  assert.equal(fotos.length, 44);
-  assert.equal(fotos.filter((f) => f.tipo === "Mercosul").length, 22);
+  assert.equal(fotos.length, 41);
+  assert.equal(fotos.filter((f) => f.tipo === "Mercosul").length, 20);
   for (const f of fotos) {
     assert.ok(valida(f.placa), f.arquivo);
     assert.ok(f.arquivo.replace("-", "").includes(f.placa), f.arquivo);

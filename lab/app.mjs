@@ -54,7 +54,7 @@ function pickLayer(i) {
   paintStage();
 }
 const photos = lerAnotacoes(anotacoes);
-// abre numa foto que o leitor acerta; a bateria lê as 44, na ordem do arquivo
+// abre numa foto que o leitor acerta; a bateria lê todas, na ordem do arquivo
 const OPEN = Math.max(
   0,
   photos.findIndex((p) => p.placa === "EUL0433"),
