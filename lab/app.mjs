@@ -1,11 +1,16 @@
 import { createWorker, PSM } from "tesseract.js";
 import {
   corrigir,
+  escolher,
+  faixa,
+  lerAnotacoes,
   medir,
+  otsu,
   passar,
   processar,
   segmentar,
 } from "./vision.mjs";
+import anotacoes from "../dataset/anotacoes.csv";
 const $ = (id) => document.getElementById(id),
   video = document.querySelector("video");
 const w = 560,
@@ -48,56 +53,26 @@ function pickLayer(i) {
     .forEach((b, j) => b.setAttribute("aria-pressed", j === i));
   paintStage();
 }
-const examples = [
-  "ABC1D23",
-  "XYZ9876",
-  "JCS2A34",
-  "UEL2B26",
-  "PDI4567",
-  "QWE8R90",
-  "BRA0S17",
-  "KLM3051",
-];
-let index = 0,
+const photos = lerAnotacoes(anotacoes);
+// abre numa foto que o leitor acerta; a bateria lê as 44, na ordem do arquivo
+const OPEN = Math.max(
+  0,
+  photos.findIndex((p) => p.placa === "EUL0433"),
+);
+let index = OPEN,
   version = 0,
+  opening = 0,
   latest = [],
   chars = [],
-  truth = examples[0],
-  demo = 0,
+  gray,
+  mask,
+  truth = null,
+  photo = null, // foto do projeto aberta, ou null (envio e câmera)
+  autoLevel = true,
   videoUrl,
   worker;
-function draw(ctx, text) {
-  ctx.fillStyle = "#f7f9f9";
-  ctx.fillRect(0, 0, w, h);
-  ctx.fillStyle = "#090f15";
-  ctx.font = "bold 113px monospace";
-  ctx.textAlign = "center";
-  ctx.fillText(text, w / 2, 111);
-}
-const PLATE = { x: 440, y: 540, w, h };
-let crop = { ...PLATE },
+let crop = { x: 0, y: 0, w, h },
   zoom = 1;
-function car(text) {
-  scene.width = 1440;
-  scene.height = 920;
-  const c = sceneCtx,
-    box = (color, x, y, bw, bh, r = 0) => {
-      c.fillStyle = color;
-      c.beginPath();
-      c.roundRect(x, y, bw, bh, r);
-      c.fill();
-    };
-  box("#7d8794", 0, 0, 1440, 506);
-  box("#4a4e54", 0, 506, 1440, 414);
-  box("#8f1d22", 180, 180, 1080, 580, [180, 180, 60, 60]);
-  box("#1c2733", 340, 228, 760, 180, [100, 100, 16, 16]);
-  box("#f3e9b8", 215, 500, 180, 76, 16);
-  box("#f3e9b8", 1045, 500, 180, 76, 16);
-  box("#1d4ea8", PLATE.x, PLATE.y - 34, w, 34);
-  const plate = canvas();
-  draw(plate, text);
-  c.drawImage(plate.canvas, PLATE.x, PLATE.y);
-}
 // maior área com a proporção da linha de caracteres, no centro
 function center() {
   const cw = Math.min(scene.width, (scene.height * w) / h),
@@ -105,31 +80,82 @@ function center() {
   crop = { x: (scene.width - cw) / 2, y: (scene.height - ch) / 2, w: cw, h: ch };
 }
 function cut() {
+  source.imageSmoothingQuality = "high";
   source.fillStyle = "#fff";
   source.fillRect(0, 0, w, h);
   source.drawImage(scene, crop.x, crop.y, crop.w, crop.h, 0, 0, w, h);
   render();
 }
-const name = (i) => "sintetica-" + String(i + 1).padStart(2, "0") + ".png";
-function tabs(open) {
-  $("tabFile").textContent = open;
-  $("sample").textContent = name((index + 1) % examples.length);
+const loaded = new Map();
+async function load(p) {
+  if (!loaded.has(p.arquivo)) {
+    const img = new Image();
+    img.src = "fotos/" + p.arquivo;
+    loaded.set(
+      p.arquivo,
+      img.decode().then(
+        () => img,
+        (e) => {
+          loaded.delete(p.arquivo);
+          throw e;
+        },
+      ),
+    );
+  }
+  return loaded.get(p.arquivo);
 }
-function sample() {
+function setTruth(value) {
+  truth = value;
+  $("truth").textContent = value ? "Placa real: " + value : "";
+}
+// Abre a foto aberta por último, com o recorte anotado à mão. Devolve false se
+// outra imagem foi pedida enquanto esta carregava.
+async function sample() {
   stop();
-  truth = examples[index];
-  car(truth);
-  crop = { ...PLATE };
-  tabs(name(index));
+  const mine = ++opening,
+    p = photos[index];
+  let img;
+  try {
+    img = await load(p);
+  } catch {
+    if (mine === opening) $("status").textContent = "A foto não carregou.";
+    return false;
+  }
+  if (mine !== opening) return false;
+  photo = p;
+  setTruth(p.placa);
+  openScene(img, img.naturalWidth, img.naturalHeight);
+  crop = { ...p.crop };
+  $("tabFile").textContent = p.arquivo;
   cut();
+  for (const b of $("photos").querySelectorAll("button"))
+    b.setAttribute("aria-current", b.dataset.file === p.arquivo);
+  return true;
+}
+function openScene(img, x, y) {
+  const k = Math.min(1, 2400 / Math.max(x, y));
+  scene.width = Math.round(x * k);
+  scene.height = Math.round(y * k);
+  sceneCtx.drawImage(img, 0, 0, scene.width, scene.height);
+  $("frame").style.setProperty("--ratio", scene.width / scene.height);
 }
 function paintStage() {
-  if (stage.width !== scene.width || stage.height !== scene.height) {
-    stage.width = scene.width;
-    stage.height = scene.height;
+  // fotos pequenas são ampliadas para a camada aplicada no recorte não sumir
+  const k = Math.max(1, 1440 / scene.width),
+    sw = Math.round(scene.width * k),
+    sh = Math.round(scene.height * k);
+  if (stage.width !== sw || stage.height !== sh) {
+    stage.width = sw;
+    stage.height = sh;
   }
-  stageCtx.drawImage(scene, 0, 0);
-  stageCtx.drawImage(layers[layer].canvas, crop.x, crop.y, crop.w, crop.h);
+  stageCtx.drawImage(scene, 0, 0, sw, sh);
+  stageCtx.drawImage(
+    layers[layer].canvas,
+    crop.x * k,
+    crop.y * k,
+    crop.w * k,
+    crop.h * k,
+  );
   const sel = $("sel").style;
   sel.left = (100 * crop.x) / scene.width + "%";
   sel.top = (100 * crop.y) / scene.height + "%";
@@ -166,12 +192,15 @@ function render() {
   }
   layers[0].drawImage(raw.canvas, 0, 0);
   const data = raw.getImageData(0, 0, w, h);
-  const { gray, mask, edge } = processar(
-    data.data,
-    w,
-    h,
-    +$("threshold").value,
-  );
+  if (autoLevel)
+    $("threshold").value = otsu(
+      processar(data.data, w, h, 0).gray,
+      w,
+      h,
+    );
+  const result = processar(data.data, w, h, +$("threshold").value),
+    { edge } = result;
+  ({ gray, mask } = result);
   [gray, edge, mask, mask].forEach((arr, j) => {
     for (let i = 0; i < arr.length; i++)
       data.data.fill(arr[i], i * 4, i * 4 + 3);
@@ -184,11 +213,40 @@ function render() {
   for (const c of chars) seg.strokeRect(c.x, c.y, c.w, c.h);
   $("count").textContent = chars.length + " de 7 caracteres segmentados";
   for (const range of document.querySelectorAll("[type=range]"))
-    range.previousElementSibling.textContent = range.value;
+    range.previousElementSibling.textContent =
+      range.value +
+      (range.id === "threshold" && autoLevel ? " (automático)" : "");
   paintStage();
 }
+// A linha que vai para o Tesseract: só a faixa dos caracteres segmentados,
+// com 64 px de altura e borda branca.
+function line(values, box) {
+  const full = canvas(),
+    data = full.createImageData(w, h),
+    out = document.createElement("canvas");
+  for (let i = 0; i < values.length; i++)
+    data.data.set([values[i], values[i], values[i], 255], i * 4);
+  full.putImageData(data, 0, 0);
+  out.width = Math.round((box.w * 64) / box.h) + 40;
+  out.height = 104;
+  const ctx = out.getContext("2d");
+  ctx.fillStyle = "#fff";
+  ctx.fillRect(0, 0, out.width, out.height);
+  ctx.drawImage(
+    full.canvas,
+    box.x,
+    box.y,
+    box.w,
+    box.h,
+    20,
+    20,
+    out.width - 40,
+    64,
+  );
+  return out;
+}
 // Um caractere por imagem, com margem. O Python usa 64 px de altura; aqui o
-// Tesseract.js acertou mais com 32 px nas placas sintéticas.
+// Tesseract.js acertou mais com 32 px.
 function glyph(c) {
   const k = 32 / c.h,
     small = document.createElement("canvas"),
@@ -211,13 +269,19 @@ function glyph(c) {
   octx.drawImage(small, 10, 10, c.w * k, 32);
   return out;
 }
-$("sample").onclick = () => {
-  index = (index + 1) % examples.length;
-  sample();
-};
-document.querySelectorAll("[type=range]").forEach((i) => (i.oninput = render));
+function go(i) {
+  index = (i + photos.length) % photos.length;
+  return sample();
+}
+$("sample").onclick = () => go(index + 1);
+document.querySelectorAll("[type=range]").forEach(
+  (i) =>
+    (i.oninput = () => {
+      if (i.id === "threshold") autoLevel = false;
+      render();
+    }),
+);
 function stop() {
-  cancelAnimationFrame(demo);
   video.pause();
   video.srcObject?.getTracks().forEach((t) => t.stop());
   video.srcObject = null;
@@ -237,18 +301,21 @@ async function show() {
   await video.play();
 }
 function capture(img, x, y) {
-  const k = Math.min(1, 2400 / Math.max(x, y));
-  scene.width = Math.round(x * k);
-  scene.height = Math.round(y * k);
-  sceneCtx.drawImage(img, 0, 0, scene.width, scene.height);
+  openScene(img, x, y);
   center();
   cut();
+}
+// daqui em diante não é mais uma foto do projeto
+function leave() {
+  stop();
+  opening++;
+  photo = null;
+  setTruth(null);
 }
 $("file").onchange = async (e) => {
   const file = e.target.files[0];
   if (!file) return;
-  stop();
-  truth = null;
+  leave();
   try {
     if (file.type.startsWith("video/")) {
       videoUrl = video.src = URL.createObjectURL(file);
@@ -257,7 +324,7 @@ $("file").onchange = async (e) => {
     } else {
       const img = await createImageBitmap(file);
       capture(img, img.width, img.height);
-      tabs(file.name);
+      $("tabFile").textContent = file.name;
       img.close();
     }
   } catch {
@@ -272,44 +339,23 @@ window.addEventListener("pagehide", () => {
   worker = null;
 });
 $("cam").onclick = async () => {
-  stop();
+  leave();
   try {
     video.srcObject = await navigator.mediaDevices.getUserMedia({
       video: { facingMode: "environment" },
     });
-    truth = null;
     await show();
   } catch {
     stop();
     $("status").textContent =
-      "Câmera indisponível. Abra um recorte ou use o exemplo.";
+      "Câmera indisponível. Abra um arquivo ou use uma foto do projeto.";
   }
-};
-// Vídeo sintético: a placa se aproxima da câmera em um ciclo de 4 s.
-$("clip").onclick = async () => {
-  stop();
-  const road = canvas().canvas,
-    ctx = road.getContext("2d"),
-    plate = canvas().canvas;
-  truth = examples[index];
-  draw(plate.getContext("2d"), truth);
-  const frame = (t) => {
-    const k = Math.min(1, 0.3 + (t % 4000) / 3000);
-    ctx.fillStyle = "#38444c";
-    ctx.fillRect(0, 0, w, h);
-    ctx.drawImage(plate, (w * (1 - k)) / 2, (h * (1 - k)) / 2, w * k, h * k);
-    demo = requestAnimationFrame(frame);
-  };
-  frame(0);
-  video.srcObject = road.captureStream(30);
-  await show();
-  $("tabFile").textContent = "video-sintetico";
 };
 $("shot").onclick = () => {
   if (!video.videoWidth) return;
   capture(video, video.videoWidth, video.videoHeight);
   stop();
-  tabs("quadro.png");
+  $("tabFile").textContent = "quadro.png";
 };
 const METHODS = ["Cinza", "Binarização", "Por caractere"];
 const clean = (t) => t.replace(/[^A-Z0-9]/g, "");
@@ -335,29 +381,33 @@ async function recognize(ocr, image, mode) {
   const { data } = await ocr.recognize(image, {}, { text: true, blocks: true });
   return data;
 }
+const symbolsOf = (data) =>
+  (data.blocks || []).flatMap((b) =>
+    b.paragraphs.flatMap((p) =>
+      p.lines.flatMap((l) => l.words.flatMap((w) => w.symbols)),
+    ),
+  );
 // Lê o que está nas telas agora, pelos três caminhos.
 async function compare() {
   const ocr = await engine();
-  // Cópias: mexer nos controles durante a leitura não mistura quadros.
-  const images = [views[0], views[2]].map((v) => {
-    const copy = canvas();
-    copy.drawImage(v.canvas, 0, 0);
-    return copy.canvas;
-  });
-  const glyphs = chars.map(glyph),
+  // Imagens montadas antes de ler: mexer nos controles não mistura quadros.
+  const box = faixa(chars, w, h),
+    images = [line(gray, box), line(mask, box)],
+    glyphs = chars.map(glyph),
     out = [];
   for (const [i, image] of images.entries()) {
     const start = performance.now(),
-      data = await recognize(ocr, image, PSM.SINGLE_LINE);
+      data = await recognize(ocr, image, PSM.SINGLE_LINE),
+      value = corrigir(clean(data.text)),
+      symbols = symbolsOf(data);
     out.push({
       name: METHODS[i],
-      value: clean(data.text),
+      value,
       ms: Math.round(performance.now() - start),
-      symbols: (data.blocks || []).flatMap((b) =>
-        b.paragraphs.flatMap((p) =>
-          p.lines.flatMap((l) => l.words.flatMap((w) => w.symbols)),
-        ),
-      ),
+      symbols:
+        symbols.length === value.length
+          ? symbols.map((x, j) => ({ text: value[j], confidence: x.confidence }))
+          : symbols,
       confidence: data.confidence,
     });
   }
@@ -381,6 +431,14 @@ async function compare() {
   return out;
 }
 const mean = (a) => a.reduce((n, x) => n + x.confidence, 0) / a.length;
+const AUTO = "Automática";
+// Preferência da escolha automática: linha binarizada, cinza, por caractere.
+function automatic(reads) {
+  const [cinza, bin, glyphsRead] = reads;
+  return { ...escolher([bin, cinza, glyphsRead]), name: AUTO };
+}
+const hits = (value, real) =>
+  [...real].filter((c, i) => value[i] === c).length;
 function busy(on) {
   document.body.classList.toggle("busy", on);
   for (const id of ["read", "bench"]) $(id).disabled = on;
@@ -401,24 +459,24 @@ $("read").onclick = async () => {
       const title = document.createElement("p");
       title.textContent =
         r.name + ", " + r.ms + " ms: " + (r.value || "sem leitura");
+      if (truth)
+        title.textContent +=
+          r.value === truth
+            ? " (certa)"
+            : " (" + hits(r.value, truth) + " de 7)";
       $("results").append(title);
-      for (const symbol of r.symbols) {
+      r.symbols.forEach((symbol, i) => {
         const cell = document.createElement("span"),
           badge = document.createElement("small");
         badge.textContent = Math.round(symbol.confidence) + "%";
         if (symbol.confidence < 80) badge.className = "low";
+        if (truth && symbol.text !== truth[i]) cell.className = "wrong";
         cell.append(symbol.text, badge);
         $("results").append(cell);
-      }
+      });
     }
     const chosen = reads.find((r) => r.name === $("method").value);
-    const best = chosen ?? reads
-      .slice()
-      .sort(
-        (a, b) =>
-          (b.value.length === 7) - (a.value.length === 7) ||
-          b.confidence - a.confidence,
-      )[0];
+    const best = chosen ?? automatic(reads);
     $("plate").value = best.value.slice(0, 7);
     $("status").textContent = "Revise os caracteres antes de confirmar.";
   } catch (e) {
@@ -429,22 +487,23 @@ $("read").onclick = async () => {
     busy(false);
   }
 };
-function table(target, samples) {
-  const t = document.createElement("table"),
-    pct = (n) => (100 * n).toFixed(1).replace(".", ",") + "%";
-  const row = (cells, tag = "td") => {
-    const tr = t.insertRow();
-    for (const c of cells) {
-      const el = document.createElement(tag);
-      el.textContent = c;
-      tr.append(el);
-    }
-  };
-  row(["Método", "Exatas", "Caracteres", "Precisão", "Tempo"], "th");
-  for (const name of METHODS) {
+const pct = (n) => (100 * n).toFixed(1).replace(".", ",") + "%";
+function row(t, cells, tag = "td") {
+  const tr = t.insertRow();
+  for (const c of cells) {
+    const el = document.createElement(tag);
+    el.textContent = c;
+    tr.append(el);
+  }
+  return tr;
+}
+function table(target, samples, names = METHODS) {
+  const t = document.createElement("table");
+  row(t, ["Método", "Exatas", "Caracteres", "Precisão", "Tempo"], "th");
+  for (const name of names) {
     const m = medir(samples.filter((x) => x.name === name));
     if (m.n)
-      row([
+      row(t, [
         name,
         m.exatas + "/" + m.n,
         pct(m.acuracia),
@@ -454,23 +513,56 @@ function table(target, samples) {
   }
   $(target).replaceChildren(...(samples.length ? [t] : []));
 }
+// totais por tipo de placa e, embaixo, cada foto com o real ao lado do lido
+function report(samples) {
+  const groups = [
+    ["benchTable", () => true],
+    ["benchOld", (x) => x.tipo === "antiga"],
+    ["benchNew", (x) => x.tipo === "Mercosul"],
+  ];
+  for (const [target, keep] of groups)
+    table(target, samples.filter(keep), [...METHODS, AUTO]);
+  const t = document.createElement("table");
+  row(t, ["Foto", "Placa real", "Lido (automática)", "Certos"], "th");
+  for (const s of samples.filter((x) => x.name === AUTO)) {
+    const tr = row(t, [
+      s.file,
+      s.truth,
+      s.value || "sem leitura",
+      hits(s.value, s.truth) + " de 7",
+    ]);
+    if (s.value !== s.truth) tr.className = "miss";
+  }
+  $("benchPhotos").replaceChildren(t);
+}
 $("bench").onclick = async () => {
   busy(true);
-  const samples = [];
+  const samples = [],
+    back = photo ? index : OPEN;
   try {
-    for (index = 0; index < examples.length; index++) {
+    for (let i = 0; i < photos.length; i++) {
       $("status").textContent = $("benchStatus").textContent =
-        "Bateria: placa " + (index + 1) + " de " + examples.length;
-      sample();
-      const current = version,
-        reads = await compare();
-      if (version !== current) {
+        "Bateria: foto " + (i + 1) + " de " + photos.length;
+      const opened = await go(i),
+        current = version,
+        reads = opened && (await compare());
+      if (!opened || version !== current) {
         $("benchStatus").textContent =
-          "Bateria interrompida: a imagem mudou durante a leitura.";
+          "Bateria interrompida: a imagem mudou ou não carregou.";
         return;
       }
-      samples.push(...reads.map((r) => ({ ...r, truth })));
-      table("benchTable", samples);
+      const p = photos[i];
+      samples.push(
+        ...[...reads, automatic(reads)].map((r) => ({
+          ...r,
+          // o tempo da automática é o dos três métodos somados
+          ms: r.name === AUTO ? reads.reduce((n, x) => n + x.ms, 0) : r.ms,
+          truth: p.placa,
+          tipo: p.tipo,
+          file: p.arquivo,
+        })),
+      );
+      report(samples);
     }
     $("benchStatus").textContent =
       "Bateria concluída com brilho " +
@@ -482,15 +574,14 @@ $("bench").onclick = async () => {
       ", sombra " +
       $("shadow").value +
       " e limiar " +
-      $("threshold").value +
+      (autoLevel ? "automático" : $("threshold").value) +
       ".";
     $("status").textContent = "";
   } catch (e) {
     $("benchStatus").textContent = "Falha na bateria. Recarregue a página.";
     console.error(e);
   } finally {
-    index = 0;
-    sample();
+    await go(back);
     busy(false);
   }
 };
@@ -589,7 +680,7 @@ $("frame").onpointermove = (e) => {
       scene.width,
       (scene.height * w) / h,
     );
-    if (cw < 40) return;
+    if (cw < 20) return;
     const ch = (cw * h) / w;
     crop = {
       x: clamp(Math.min(drag.x, p.x), scene.width - cw),
@@ -598,7 +689,6 @@ $("frame").onpointermove = (e) => {
       h: ch,
     };
   }
-  truth = null;
   cut();
 };
 $("frame").onpointerup = $("frame").onpointercancel = () => (drag = null);
@@ -610,13 +700,14 @@ function setZoom(value) {
 $("zoomTool").onclick = () => setZoom(zoom === 4 ? 1 : zoom * 2);
 $("editTool").onclick = () => $("plate").focus();
 function resetTune() {
+  autoLevel = true;
   for (const range of document.querySelectorAll("[type=range]"))
     range.value = range.defaultValue;
   render();
 }
 $("tuneTool").onclick = $("resetTune").onclick = resetTune;
 $("recenter").onclick = () => {
-  if (truth) crop = { ...PLATE };
+  if (photo) crop = { ...photo.crop };
   else center();
   cut();
 };
@@ -624,6 +715,22 @@ $("tabFile").onclick = () => sample();
 $("tabCam").onclick = () => $("cam").click();
 $("openFile").onclick = () => $("file").click();
 $("next").onclick = () => $("sample").click();
+// galeria: as miniaturas só são baixadas quando a lista é aberta
+for (const [i, p] of photos.entries()) {
+  const b = document.createElement("button"),
+    img = document.createElement("img");
+  b.type = "button";
+  b.dataset.file = p.arquivo;
+  img.loading = "lazy";
+  img.alt = "";
+  img.src = "fotos/" + p.arquivo;
+  b.append(img, p.placa);
+  b.onclick = () => {
+    $("gallery").close();
+    go(i);
+  };
+  $(p.tipo === "antiga" ? "photosOld" : "photosNew").append(b);
+}
 document.querySelectorAll("[data-layer]").forEach(
   (b) => (b.onclick = () => pickLayer(+b.dataset.layer)),
 );
@@ -647,5 +754,7 @@ $("theme").onclick = () => {
     localStorage.setItem("placas-theme", root.dataset.t);
   } catch {}
 };
+scene.width = w;
+scene.height = h;
 pickLayer(0);
 sample();

@@ -10,13 +10,23 @@ Trabalho final de Processamento de Imagens da UEL. O programa localiza a placa n
 
 [Abrir o leitor de placas](https://jcsvg.github.io/crUEL_PDI_Reconhedor_de_Placas/)
 
-A página em `lab/` é uma versão web feita para experimentar as etapas. Ela usa placas sintéticas e roda Tesseract.js no navegador, sem enviar imagens.
+A página em `lab/` é uma versão web feita para experimentar as etapas. Os exemplos são as 44 fotos de `dataset/images/` (reunidas de datasets públicos), com o recorte de `dataset/anotacoes.csv`. O Tesseract.js roda no navegador, sem enviar imagens.
 
 - Mostra cinza, bordas (Sobel), binarização e segmentação enquanto você muda brilho, desfoque, chuva, sombra e limiar.
-- Lê imagem, vídeo ou câmera a partir de um recorte da linha de caracteres (não localiza a placa no veículo).
-- Compara três leituras: linha em cinza, linha binarizada e caractere a caractere com correção por posição, como no código Python.
-- Roda uma bateria nas 8 placas sintéticas e mostra placas exatas, acerto por caractere, precisão e tempo.
+- Abre as fotos do projeto (ou imagem, vídeo e câmera) num recorte móvel da placa (não localiza a placa no veículo) e mostra a placa real ao lado da lida.
+- Compara três leituras, com correção por posição como no código Python: linha em cinza, linha binarizada e caractere a caractere. O limiar é o de Otsu enquanto o controle não é mexido.
+- Roda uma bateria nas 44 fotos e mostra placas exatas, acerto por caractere, precisão, tempo e o resultado de cada foto.
 - Tem uma cancela com histórico de entradas e saídas e correção manual da leitura.
+
+Leitura automática nas 44 fotos, com os controles no padrão (2026-12-28, Chromium):
+
+| Grupo | Placas exatas | Acerto por caractere |
+|---|---|---|
+| Todas | 26 de 44 | 82,1% |
+| Antigas | 17 de 22 | 90,9% |
+| Mercosul | 9 de 22 | 73,4% |
+
+O preparo e a ordem da escolha automática foram definidos medindo nessas mesmas 44 fotos, então em fotos novas o acerto tende a ser menor.
 
 Para rodar localmente, com Node 22:
 

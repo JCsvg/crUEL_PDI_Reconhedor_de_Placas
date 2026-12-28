@@ -1,6 +1,9 @@
 import { build } from "esbuild";
-import { cp, copyFile } from "node:fs/promises";
+import { cp, copyFile, rm } from "node:fs/promises";
+await rm("dist", { recursive: true, force: true });
 await cp("public", "dist", { recursive: true });
+// as fotos do projeto saem do dataset na hora do build, sem cópia no git
+await cp("../dataset/images", "dist/fotos", { recursive: true });
 for (const [from, to] of [
   ["tesseract.js/dist/worker.min.js", "worker.min.js"],
   ["tesseract.js/dist/worker.min.js.LICENSE.txt", "worker.min.js.LICENSE.txt"],
@@ -26,5 +29,6 @@ await build({
   bundle: true,
   outfile: "dist/app.js",
   minify: true,
+  loader: { ".csv": "text" },
   legalComments: "eof",
 });

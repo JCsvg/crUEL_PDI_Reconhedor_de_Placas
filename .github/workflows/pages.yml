@@ -2,7 +2,7 @@ name: Demo
 on:
   push:
     branches: [main]
-    paths: ["lab/**", ".github/workflows/pages.yml"]
+    paths: ["lab/**", "dataset/**", ".github/workflows/pages.yml"]
   workflow_dispatch:
 permissions:
   contents: read

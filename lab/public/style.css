@@ -196,12 +196,14 @@ main {
   flex-direction: column;
   gap: 12px;
   padding: 20px;
+  /* a foto inteira cabe na área, seja deitada ou em pé */
+  container-type: size;
 }
 #frame {
   --zoom: 1;
   position: relative;
   margin: auto;
-  width: calc(min(100%, 720px) * var(--zoom));
+  width: calc(min(100cqw, 720px, 100cqh * var(--ratio, 4)) * var(--zoom));
   flex: none;
   box-shadow: 0 0 0 1px #0004;
   touch-action: none;
@@ -318,6 +320,40 @@ small {
 small.low {
   color: #d4480c;
   font-weight: 700;
+}
+#truth {
+  font-weight: 700;
+}
+#results .wrong {
+  color: #d4480c;
+  text-decoration: underline;
+}
+.miss td:nth-child(3) {
+  color: #d4480c;
+  font-weight: 700;
+}
+h3 {
+  font-size: 13px;
+  margin: 10px 0 4px;
+}
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  gap: 8px;
+}
+dialog .grid button {
+  margin: 0;
+  padding: 4px;
+  font: 700 13px "Courier New", monospace;
+}
+.grid button[aria-current="true"] {
+  background: var(--hl);
+}
+.grid img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: contain;
 }
 #confirm {
   margin-top: 10px;
@@ -492,8 +528,12 @@ a {
     padding-block: 4px;
   }
   #view {
-    padding: 12px;
+    padding: 36px 12px 12px;
     min-height: 240px;
+    container-type: normal;
+  }
+  #frame {
+    width: calc(min(100%, 720px, 70vh * var(--ratio, 4)) * var(--zoom));
   }
   aside {
     border-left: 0;

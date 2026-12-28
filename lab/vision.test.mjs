@@ -7,7 +7,12 @@ import {
   segmentar,
   corrigir,
   medir,
+  otsu,
+  faixa,
+  escolher,
+  lerAnotacoes,
 } from "./vision.mjs";
+import { existsSync, readFileSync } from "node:fs";
 test("placas dos dois padrões", () => {
   assert.ok(valida("ABC1234"));
   assert.ok(valida("ABC1A23"));
@@ -57,4 +62,42 @@ test("métricas de placa exata, caractere, precisão e tempo", () => {
   assert.equal(m.precisao, 9 / 10);
   assert.equal(m.ms, 15);
   assert.equal(medir([]).acuracia, 0);
+});
+test("limiar de Otsu separa os dois tons da faixa central", () => {
+  const gray = Uint8ClampedArray.from({ length: 400 }, (_, i) =>
+    i % 20 < 8 ? 40 : 200,
+  );
+  const t = otsu(gray, 20, 20);
+  assert.ok(t >= 40 && t < 200);
+});
+test("faixa dos caracteres, com folga e sem sair da imagem", () => {
+  const caixas = [0, 20, 40, 60].map((x) => ({ x, y: 10, w: 10, h: 20 }));
+  assert.deepEqual(faixa(caixas, 100, 50), { x: 0, y: 7, w: 73, h: 26 });
+  assert.deepEqual(faixa(caixas.slice(1), 100, 50), {
+    x: 0,
+    y: 0,
+    w: 100,
+    h: 50,
+  });
+});
+test("escolha automática prefere formato de placa, depois 7 posições", () => {
+  const l = (value) => ({ value });
+  assert.equal(escolher([l("AB"), l("ABC1234")]).value, "ABC1234");
+  assert.equal(escolher([l("AB"), l("1234567")]).value, "1234567");
+  assert.equal(escolher([l("AB"), l("")]).value, "AB");
+});
+test("as 44 anotações apontam para fotos que existem, com o texto no nome", () => {
+  const fotos = lerAnotacoes(
+    readFileSync(new URL("../dataset/anotacoes.csv", import.meta.url), "utf8"),
+  );
+  assert.equal(fotos.length, 44);
+  assert.equal(fotos.filter((f) => f.tipo === "Mercosul").length, 22);
+  for (const f of fotos) {
+    assert.ok(valida(f.placa), f.arquivo);
+    assert.ok(f.arquivo.replace("-", "").includes(f.placa), f.arquivo);
+    assert.ok(f.crop.w > 0 && f.crop.h > 0);
+    assert.ok(
+      existsSync(new URL("../dataset/images/" + f.arquivo, import.meta.url)),
+    );
+  }
 });

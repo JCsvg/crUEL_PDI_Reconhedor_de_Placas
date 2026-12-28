@@ -22,8 +22,9 @@
       <details>
         <summary>Arquivo</summary>
         <div>
+          <button data-dialog="gallery">Fotos do projeto (44)</button>
+          <button id="next">Próxima foto</button>
           <button id="openFile">Abrir imagem ou vídeo</button>
-          <button id="next">Trocar placa</button>
           <button data-dialog="about">Sobre</button>
         </div>
       </details>
@@ -48,7 +49,6 @@
         <summary>Câmera</summary>
         <div>
           <button id="cam">Ligar a câmera</button>
-          <button id="clip">Vídeo sintético</button>
         </div>
       </details>
       <button data-dialog="gate">Cancela</button>
@@ -84,7 +84,8 @@
     <main>
       <nav class="tabs" aria-label="Documentos">
         <button id="tabFile" aria-current="page"></button>
-        <button id="sample"></button>
+        <button id="sample">próxima</button>
+        <button data-dialog="gallery">44 fotos</button>
         <button id="tabCam">câmera</button>
       </nav>
       <div id="view">
@@ -110,6 +111,7 @@
       <h2>Resultado</h2>
       <div class="result">
         <input id="plate" maxlength="7" placeholder="ABC1D23" autocomplete="off" aria-label="Revise antes de liberar" />
+        <p id="truth"></p>
         <p id="count"></p>
         <div id="results"></div>
         <button id="confirm">Liberar cancela</button>
@@ -118,6 +120,7 @@
     <footer>
       <span id="zoom">Zoom 100%</span>
       <span>Processado neste navegador, nada é enviado</span>
+      <span>Fotos de datasets públicos</span>
       <span id="status" role="status"></span>
     </footer>
 
@@ -136,13 +139,21 @@
     <dialog id="tests">
       <h2>Comparação de algoritmos</h2>
       <p>
-        Lê as 8 placas sintéticas pelos três métodos com os controles atuais.
-        Caracteres é a fração das posições certas. Precisão é a fração certa
-        entre os caracteres lidos.
+        Lê as 44 fotos do projeto, no recorte anotado à mão, pelos três métodos
+        com os controles atuais. Caracteres é a fração das posições certas.
+        Precisão é a fração certa entre os caracteres lidos. Automática é a
+        leitura que vai para o campo da placa.
       </p>
       <button id="bench">Rodar bateria</button>
       <p id="benchStatus" role="status"></p>
+      <h3>As 44 fotos</h3>
       <div id="benchTable" class="scroll"></div>
+      <h3>Placas antigas</h3>
+      <div id="benchOld" class="scroll"></div>
+      <h3>Placas Mercosul</h3>
+      <div id="benchNew" class="scroll"></div>
+      <h3>Foto por foto</h3>
+      <div id="benchPhotos" class="scroll"></div>
       <h2>Passagens confirmadas nesta aba</h2>
       <p>A correção que você confirma vale como gabarito.</p>
       <div id="metrics" class="scroll"></div>
@@ -156,25 +167,40 @@
       <p>
         Precisão de localização de 61,4% (IoU a partir de 0,5), IoU médio de
         0,510 e 52,6% de acerto por caractere. O programa Python localiza a
-        placa no veículo e esta página parte de um recorte manual, por isso os
-        números não se comparam.
+        placa no veículo e esta página parte do recorte anotado à mão, por isso
+        os números não se comparam.
         <a href="https://github.com/JCsvg/crUEL_PDI_Reconhedor_de_Placas">Código no GitHub</a>
       </p>
+      <button onclick="this.closest('dialog').close()">Fechar</button>
+    </dialog>
+    <dialog id="gallery">
+      <h2>Fotos do projeto</h2>
+      <p>Reunidas de datasets públicos. O texto embaixo é a placa real.</p>
+      <div id="photos">
+        <h3>Antigas (22)</h3>
+        <div id="photosOld" class="grid"></div>
+        <h3>Mercosul (22)</h3>
+        <div id="photosNew" class="grid"></div>
+      </div>
       <button onclick="this.closest('dialog').close()">Fechar</button>
     </dialog>
     <dialog id="about">
       <h2>Sobre</h2>
       <p>
         Uma cancela de estacionamento que você pode sabotar: escureça, desfoque
-        e faça chover para ver quando a leitura falha. Os exemplos são
-        sintéticos. Ao abrir foto, vídeo ou câmera, enquadre só a linha de
-        caracteres. A imagem não sai do navegador.
+        e faça chover para ver quando a leitura falha. Os exemplos são as 44
+        fotos do projeto, reunidas de datasets públicos, com o recorte anotado à
+        mão e a placa real ao lado da lida. Ao abrir foto, vídeo ou câmera,
+        enquadre a placa. A imagem não sai do navegador.
       </p>
       <p>
-        Cinza e binarização mandam a linha inteira ao Tesseract. Por caractere
-        separa os componentes, lê um a um e corrige trocas como O e 0 pela
-        posição, como no programa Python. Cada número é a confiança do
-        Tesseract.
+        O limiar é calculado pelo método de Otsu até você mexer no controle.
+        Cinza e binarização mandam ao Tesseract a faixa onde os caracteres
+        foram segmentados. Por caractere lê um
+        componente de cada vez. Nos três, trocas como O e 0 são corrigidas pela
+        posição, como no programa Python. A leitura automática prefere, nesta
+        ordem, binarização, cinza e por caractere, ficando com a primeira que
+        tenha formato de placa. Cada número é a confiança do Tesseract.
       </p>
       <button onclick="this.closest('dialog').close()">Fechar</button>
     </dialog>

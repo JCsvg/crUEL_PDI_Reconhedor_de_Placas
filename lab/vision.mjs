@@ -28,6 +28,36 @@ export function processar(rgba, w, h, limiar) {
     }
   return { gray, edge, mask };
 }
+// Otsu sobre a faixa central do recorte, onde ficam os caracteres: a moldura
+// e a tarja de cima (cidade ou Mercosul) não puxam o limiar.
+export function otsu(gray, w, h) {
+  const hist = new Array(256).fill(0);
+  let n = 0,
+    soma = 0;
+  for (let y = (h * 0.3) | 0; y < h * 0.9; y++)
+    for (let x = (w * 0.05) | 0; x < w * 0.95; x++) {
+      const g = gray[y * w + x];
+      hist[g]++;
+      soma += g;
+      n++;
+    }
+  let escuros = 0,
+    somaEscuros = 0,
+    melhor = 0,
+    limiar = 127;
+  for (let t = 0; t < 256; t++) {
+    escuros += hist[t];
+    somaEscuros += t * hist[t];
+    const claros = n - escuros;
+    if (!escuros || !claros) continue;
+    const d = somaEscuros / escuros - (soma - somaEscuros) / claros;
+    if (escuros * claros * d * d > melhor) {
+      melhor = escuros * claros * d * d;
+      limiar = t;
+    }
+  }
+  return limiar;
+}
 export const valida = (s) => /^[A-Z]{3}[0-9][A-Z0-9][0-9]{2}$/.test(s);
 export function passar(estacionados, placa) {
   if (!valida(placa)) throw Error("Confira as 7 posições da placa.");
@@ -82,6 +112,20 @@ export function segmentar(mask, w, h) {
   return caixas.sort((a, b) => a.x - b.x);
 }
 
+// Retângulo que envolve os caracteres segmentados, com folga. Com menos de 4
+// não dá para saber onde está a linha, e fica a imagem inteira.
+export function faixa(caixas, w, h, folga = 0.15) {
+  if (caixas.length < 4) return { x: 0, y: 0, w, h };
+  const x0 = Math.min(...caixas.map((c) => c.x)),
+    x1 = Math.max(...caixas.map((c) => c.x + c.w)),
+    y0 = Math.min(...caixas.map((c) => c.y)),
+    y1 = Math.max(...caixas.map((c) => c.y + c.h)),
+    m = (y1 - y0) * folga,
+    x = Math.max(0, x0 - m),
+    y = Math.max(0, y0 - m);
+  return { x, y, w: Math.min(w, x1 + m) - x, h: Math.min(h, y1 + m) - y };
+}
+
 const LETRA = { 0: "O", 1: "I", 2: "Z", 4: "A", 5: "S", 6: "G", 7: "T", 8: "B" };
 const DIGITO = { O: 0, I: 1, Z: 2, A: 4, S: 5, G: 6, T: 7, B: 8, D: 0, Q: 0 };
 // Mesma regra posicional de src/reconhecimento.py, sem classificar o layout:
@@ -91,6 +135,34 @@ export function corrigir(texto) {
   return [...texto]
     .map((c, i) => (i < 3 ? (LETRA[c] ?? c) : i === 4 ? c : (DIGITO[c] ?? c)))
     .join("");
+}
+
+// Escolha automática: a primeira leitura com formato de placa, na ordem dada;
+// se nenhuma tiver, a primeira com 7 posições; se nenhuma, a primeira.
+export function escolher(leituras) {
+  return (
+    leituras.find((l) => valida(l.value)) ??
+    leituras.find((l) => l.value.length === 7) ??
+    leituras[0]
+  );
+}
+
+// dataset/anotacoes.csv: caminho_imagem,x,y,w,h,texto_placa
+export function lerAnotacoes(csv) {
+  return csv
+    .trim()
+    .split("\n")
+    .slice(1)
+    .map((linha) => {
+      const [caminho, x, y, w, h, placa] = linha.trim().split(",");
+      const arquivo = caminho.split("/").pop();
+      return {
+        arquivo,
+        tipo: arquivo.startsWith("N") ? "Mercosul" : "antiga",
+        placa,
+        crop: { x: +x, y: +y, w: +w, h: +h },
+      };
+    });
 }
 
 export function medir(amostras) {
